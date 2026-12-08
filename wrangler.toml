@@ -8,3 +8,10 @@ binding = "ASSETS"
 directory = "./dist"
 not_found_handling = "single-page-application"
 run_worker_first = true
+
+# Read-only copy of the API database, for sitemap.xml and /spot/ meta tags.
+# Do not write from this worker.
+[[d1_databases]]
+binding = "DB"
+database_name = "chupgibaygio-db"
+database_id = "7ca25a88-df29-4a3a-8988-ced043d783d9"

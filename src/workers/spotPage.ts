@@ -62,13 +62,25 @@ export function injectSpotMeta(html: string, spot: PublicSpotRow): string {
   return next;
 }
 
-export async function loadPublicSpots(): Promise<PublicSpotRow[]> {
-  try {
-    const response = await fetch(`${SITE}/api/spots`);
-    if (!response.ok) return [];
-    const data: unknown = await response.json();
-    return Array.isArray(data) ? data as PublicSpotRow[] : [];
-  } catch {
-    return [];
-  }
+/** Active spots only. Read from D1 so the frontend worker does not fetch its own zone. */
+export const PUBLIC_SPOTS_SQL = 'SELECT id, slug, name, address, cover_image_url FROM spots WHERE is_active = 1';
+
+export async function loadPublicSpots(db: D1Database): Promise<PublicSpotRow[]> {
+  const { results } = await db.prepare(PUBLIC_SPOTS_SQL).all<PublicSpotRow>();
+  return (results || []).filter(row => String(row?.slug || row?.id || '').trim());
+}
+
+/**
+ * Branch preview aliases are served on workers.dev and do not receive the D1
+ * binding. Fetching another workers.dev host from there is a same-zone
+ * subrequest and fails. The public API is on a different zone, so this URL
+ * works from the alias. Production passes DB and never calls this.
+ */
+export const PREVIEW_SPOTS_URL = 'https://chupgibaygio.com/api/spots';
+
+export async function loadPublicSpotsFromPreviewHost(fetchImpl: typeof fetch = fetch): Promise<PublicSpotRow[]> {
+  const response = await fetchImpl(PREVIEW_SPOTS_URL, { headers: { Accept: 'application/json' } });
+  if (!response.ok) return [];
+  const data: unknown = await response.json();
+  return Array.isArray(data) ? data.filter(row => row && typeof row === 'object' && String((row as PublicSpotRow).slug || (row as PublicSpotRow).id || '').trim()) as PublicSpotRow[] : [];
 }
