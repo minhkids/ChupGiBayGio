@@ -258,6 +258,7 @@ export const serviceHubApi = {
       ? { ...adminPayload(listing), category: listing.category, name: listing.name }
       : adminPayload(listing))
   }),
+  listSpotReports: () => request<{ id: string; spotId: string; spotName: string; reason: 'wrong_info' | 'out_of_season'; note: string; reportedAt: string }[]>('/api/admin/spot-reports'),
   remove: (id: string, category?: ServiceCategory, isLegacy = false) => isLegacy
     ? request<{ success: boolean }>(`/api/admin/services/${encodeURIComponent(id)}`, { method: 'DELETE' })
     : category

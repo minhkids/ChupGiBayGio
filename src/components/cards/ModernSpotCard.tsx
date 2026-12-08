@@ -4,6 +4,8 @@ import { Bookmark, Sparkles, MapPin } from 'lucide-react';
 import type { Spot } from '../../types';
 import { getStatusBadgeInfo } from '../../utils/season';
 import { PinReferenceButton } from '../planner/PinReferenceButton';
+import { SpotImage } from '../media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
 
 interface ModernSpotCardProps {
   spot: Spot;
@@ -25,17 +27,12 @@ export const ModernSpotCard: React.FC<ModernSpotCardProps> = ({
       whileHover={{ y: -4 }}
       transition={{ duration: 0.2 }}
       onClick={() => onSelectSpot(spot)}
-      className="group relative flex flex-col bg-white rounded-3xl overflow-hidden border border-[#E2DAD0] shadow-[0_4px_20px_rgba(44,38,33,0.04)] hover:shadow-[0_8px_30px_rgba(44,38,33,0.08)] transition-all cursor-pointer select-none"
+      className={`group relative flex flex-col bg-white rounded-3xl overflow-hidden border border-[#E2DAD0] shadow-[0_4px_20px_rgba(44,38,33,0.04)] hover:shadow-[0_8px_30px_rgba(44,38,33,0.08)] transition-all cursor-pointer select-none ${spot.outOfSeason ? 'opacity-60' : ''}`}
     >
       {/* Khung ảnh tỷ lệ 4:5 tràn viền (Modern Curated Aesthetic) */}
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#EFE9DF] border-b border-[#EFE9DF]">
-        <motion.img
-          layoutId={`spot-cover-img-${spot.id}`}
-          src={spot.coverImageUrl}
-          alt={spot.name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 will-change-transform"
-          loading="lazy"
-        />
+        <SpotImage src={spot.coverImageUrl} alt={spot.name} width={SPOT_IMAGE_WIDTH.card} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        {spot.outOfSeason && <span className="absolute bottom-3.5 left-3.5 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">Ngoài mùa</span>}
         
         {/* Subtle cinematic gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/25 pointer-events-none" />

@@ -48,6 +48,7 @@ function mapSpotFromAPI(row: any): Spot {
     name: row.name,
     slug: row.slug,
     address: row.address,
+    district: String(row.district || ''),
     lat: row.lat,
     lng: row.lng,
     bestTimeOfDay: row.best_time_of_day,

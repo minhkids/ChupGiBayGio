@@ -18,6 +18,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { WeatherData } from '../../hooks/useWeather';
 import { NAV_ITEMS, type ViewId } from './viewItems';
 import { ThemeToggle } from '../features/ThemeToggle';
+import { formatSunsetLabel } from '../../utils/coldWeatherTip';
 
 interface LeftNavRailProps {
   activeView: ViewId;
@@ -65,6 +66,7 @@ export const LeftNavRail: React.FC<LeftNavRailProps> = ({
 }) => {
   const WeatherIcon = WEATHER_ICONS[weather.effect] ?? CloudSun;
   const temperature = Math.round(weather.temperature);
+  const sunsetLabel = formatSunsetLabel(weather.sunset);
 
   const handleNavClick = (id: ViewId) => {
     onChangeView(id);
@@ -189,6 +191,7 @@ export const LeftNavRail: React.FC<LeftNavRailProps> = ({
             type="button"
             onClick={onToggleAtmospheric}
             aria-pressed={isAtmosphericActive}
+            aria-label={sunsetLabel ? `Nhiệt độ ${temperature} độ, hoàng hôn ${sunsetLabel}` : `Nhiệt độ ${temperature} độ`}
             className={[
               'flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-2 transition-colors duration-200',
               isAtmosphericActive
@@ -198,6 +201,7 @@ export const LeftNavRail: React.FC<LeftNavRailProps> = ({
           >
             <WeatherIcon className="h-4 w-4" strokeWidth={1.8} />
             <span className="text-[10px] font-medium tabular-nums leading-none">{temperature}°</span>
+            {sunsetLabel && <span className="text-[8px] font-medium tabular-nums leading-none text-neutral-500">↓{sunsetLabel}</span>}
           </button>
 
           {/* Add spot — circular amber button */}

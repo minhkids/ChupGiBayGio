@@ -2,6 +2,8 @@ import React from 'react';
 import { Navigation, Bookmark } from 'lucide-react';
 import type { Spot } from '../../types';
 import { getStatusBadgeInfo } from '../../utils/season';
+import { SpotImage } from '../media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
 
 interface SpotListItemProps {
   spot: Spot;
@@ -34,12 +36,7 @@ export const SpotListItem: React.FC<SpotListItemProps> = ({
     >
       {/* Photo Thumbnail (3:2 Ratio) */}
       <div className="relative w-28 h-20 rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-800 shrink-0">
-        <img
-          src={spot.coverImageUrl}
-          alt={spot.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-          loading="lazy"
-        />
+        <SpotImage src={spot.coverImageUrl} alt={spot.name} width={SPOT_IMAGE_WIDTH.thumb} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
 
         {/* Glassmorphism Status Badge */}
         <span className="absolute top-1 left-1 text-[10px] font-mono-spec font-bold px-2 py-0.5 rounded-full backdrop-blur-md bg-black/40 text-white border border-white/20 shadow-sm">

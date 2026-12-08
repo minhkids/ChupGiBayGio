@@ -14,6 +14,8 @@ import { cameraSpring } from '../../utils/motion-tokens';
 import { AnimatedBookmark } from '../animations/AnimatedBookmark';
 import { useShootPlan } from '../../context/ShootPlanContext';
 import { PinReferenceButton } from '../planner/PinReferenceButton';
+import { SpotImage } from '../media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
 
 interface SpotCardProps {
   spot: Spot;
@@ -46,12 +48,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({
     >
       {/* 1. ẢNH LỚN TRÀN VIỀN (h-44 w-full) - TÔN VINH GÓC CHỤP NHIẾP ẢNH */}
       <div className="relative h-48 w-full bg-[#EFE9DF] overflow-hidden border-b border-[#EFE9DF]">
-        <img 
-                  src={spot.coverImageUrl} 
-                  alt={spot.name} 
-                  loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                />
+        <SpotImage src={spot.coverImageUrl} alt={spot.name} width={SPOT_IMAGE_WIDTH.card} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   <PinReferenceButton imageUrl={spot.coverImageUrl} label={spot.name} className="absolute bottom-2 left-2" />
         
         {/* Badge kính mờ tinh tế nổi góc trên bên trái */}

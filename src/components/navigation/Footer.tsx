@@ -68,7 +68,7 @@ export const Footer: React.FC = () => {
             &copy; 2026 CHUPGIBAYGIO.COM • PHÁT TRIỂN VÌ CỘNG ĐỒNG NHIẾP ẢNH VIỆT NAM
           </div>
           <div className="flex items-center space-x-4 text-[11px]">
-            <span>LAT/LNG WGS84: 16.0544°N, 108.2022°E</span>
+            <span>LAT/LNG WGS84: 21.0378°N, 105.8396°E</span>
             <span>•</span>
             <span>PHOTO ZINE EDITION</span>
           </div>

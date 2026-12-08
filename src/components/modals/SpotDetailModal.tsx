@@ -29,6 +29,10 @@ import { PoseCamera } from '../features/PoseCamera';
 import { cameraSpring, modalShutterVariants, backdropVariants } from '../../utils/motion-tokens';
 import { POSES, type PoseItem } from '../../data/poses';
 import { getPlaceCategoryLabel } from '../../utils/placeCategories';
+import { hasDetailText, shootTimeDisplay } from '../../utils/spotCopy';
+import { SpotReportButton } from './SpotReportButton';
+import { SpotImage } from '../media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
 
 interface SpotDetailModalProps {
   spot: Spot | null;
@@ -82,6 +86,7 @@ export const SpotDetailModal: React.FC<SpotDetailModalProps> = ({
   };
 
   if (!spot) return null;
+  const shootTime = shootTimeDisplay(spot.bestTimeDescription);
 
   const allImages = [spot.coverImageUrl, ...(spot.galleryUrls || [])];
   const effectiveStatus = getEffectiveSeasonalStatus(spot.seasonalTrend);
@@ -267,11 +272,11 @@ export const SpotDetailModal: React.FC<SpotDetailModalProps> = ({
           <div className="space-y-2">
             <div className="relative aspect-[16/9] sm:aspect-[21/9] bg-slateInk border border-slateInk overflow-hidden shadow-hard">
               <PinReferenceButton imageUrl={allImages[activeImageIndex]} label={spot.name} />
-              <motion.img
-                layoutId={activeImageIndex === 0 ? `spot-cover-img-${spot.id}` : undefined}
+              <SpotImage
                 src={allImages[activeImageIndex]}
                 alt={spot.name}
-                className="w-full h-full object-cover will-change-transform"
+                width={SPOT_IMAGE_WIDTH.detail}
+                className="w-full h-full object-cover"
               />
 
               {/* Navigation arrows if multiple images */}
@@ -388,20 +393,28 @@ export const SpotDetailModal: React.FC<SpotDetailModalProps> = ({
               </div>
 
               <div className="space-y-2 text-xs font-sans">
-                <div>
-                  <span className="font-mono-spec font-bold text-slateInk block">Khung giờ vàng đẹp nhất:</span>
-                  <p className="text-slateInk mt-0.5">{spot.bestTimeDescription}</p>
-                </div>
+                {shootTime.tone === 'known' ? (
+                  <div>
+                    <span className="font-mono-spec font-bold text-slateInk block">Khung giờ vàng đẹp nhất:</span>
+                    <p className="text-slateInk mt-0.5">{shootTime.text}</p>
+                  </div>
+                ) : (
+                  <p className="text-slateInk-muted leading-relaxed">{shootTime.text}</p>
+                )}
 
-                <div>
-                  <span className="font-mono-spec font-bold text-slateInk block">Hướng mặt trời & bóng đổ:</span>
-                  <p className="text-slateInk mt-0.5">{spot.sunOrientation}</p>
-                </div>
+                {hasDetailText(spot.sunOrientation) && (
+                  <div>
+                    <span className="font-mono-spec font-bold text-slateInk block">Hướng mặt trời & bóng đổ:</span>
+                    <p className="text-slateInk mt-0.5">{spot.sunOrientation}</p>
+                  </div>
+                )}
 
-                <div>
-                  <span className="font-mono-spec font-bold text-slateInk block">Lưu ý ánh sáng (Lighting notes):</span>
-                  <p className="text-slateInk text-slateInk-muted mt-0.5">{spot.lightingNotes}</p>
-                </div>
+                {hasDetailText(spot.lightingNotes) && (
+                  <div>
+                    <span className="font-mono-spec font-bold text-slateInk block">Lưu ý ánh sáng:</span>
+                    <p className="text-slateInk text-slateInk-muted mt-0.5">{spot.lightingNotes}</p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -474,6 +487,7 @@ export const SpotDetailModal: React.FC<SpotDetailModalProps> = ({
             >
               Đóng
             </button>
+            <SpotReportButton spotId={spot.id} />
             <button
               onClick={openGoogleMaps}
               className="px-4 py-1.5 border border-slateInk bg-slateInk text-white hover:bg-slateInk-soft font-bold shadow-hard flex items-center"

@@ -59,7 +59,47 @@ jobs:
           retention-days: 3
 
   # =========================================================================
-  # 2. DEPLOY BOTH PRODUCTION WORKERS (never from a pull request)
+  # 2. PREVIEW ALIAS (pull requests only — does not receive production traffic)
+  # =========================================================================
+  preview:
+    name: Preview Worker
+    needs: lint-and-typecheck
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download verified frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Upload a preview version without production traffic
+        run: |
+          set -euo pipefail
+          alias_name="$(printf '%s' "${{ github.head_ref }}" | tr '[:upper:]' '[:lower:]' | tr '/_' '-' | tr -cd 'a-z0-9-')"
+          alias_name="${alias_name#-}"
+          alias_name="${alias_name%-}"
+          echo "Preview alias: ${alias_name}"
+          npx --yes wrangler@4.149.0 versions upload --config wrangler.toml --preview-alias "${alias_name}"
+
+  # =========================================================================
+  # 3. DEPLOY BOTH PRODUCTION WORKERS (never from a pull request)
   # =========================================================================
   deploy-production:
     name: Deploy Production Workers

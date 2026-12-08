@@ -115,6 +115,9 @@ export interface Spot {
   name: string;
   slug: string;
   address: string;
+  district?: string;
+  /** True when a month is selected and this spot's season is somewhere else. Still listed. */
+  outOfSeason?: boolean;
   lat: number;
   lng: number;
   distanceKm?: number;
@@ -172,6 +175,8 @@ export interface FilterState {
   cost: 'ALL' | CostType;
   filmId: string;
   searchQuery: string;
+  /** Empty string means every quận, including spots that have no district yet. */
+  district?: string;
   onlyNearby: boolean;
   userCoords: { lat: number; lng: number } | null;
   radiusKm: number;

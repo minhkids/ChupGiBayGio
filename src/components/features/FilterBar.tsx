@@ -21,6 +21,7 @@ interface FilterBarProps {
   onResetFilters: () => void;
   totalFilteredCount: number;
   placeCategories?: PlaceCategory[];
+  districts?: string[];
 }
 
 const MONTH_LABELS: Record<number, string> = {
@@ -64,6 +65,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onResetFilters,
   totalFilteredCount,
   placeCategories = DEFAULT_PLACE_CATEGORIES,
+  districts = [],
 }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isMonthPopoverOpen, setIsMonthPopoverOpen] = useState(false);
@@ -128,7 +130,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     filters.cost !== 'ALL' ||
     filters.onlyNearby ||
     filters.searchQuery.trim() !== '' ||
-    filters.month !== null;
+    filters.month !== null ||
+    Boolean(filters.district);
 
   const advancedHasValue =
     showAdvanced || filters.timeOfDay !== 'ALL' || filters.concept !== 'ALL' || filters.placeCategory !== 'ALL' || filters.cost !== 'ALL';
@@ -229,6 +232,18 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 )}
               </AnimatePresence>
             </div>
+
+            {districts.length > 0 && (
+              <select
+                aria-label="Quận"
+                value={filters.district || ''}
+                onChange={event => onChangeFilters({ ...filters, district: event.target.value })}
+                className={`${PLATE} ${filters.district ? PLATE_ACTIVE : PLATE_IDLE} max-w-40 bg-transparent`}
+              >
+                <option value="">Mọi quận</option>
+                {districts.map(district => <option key={district} value={district}>{district}</option>)}
+              </select>
+            )}
 
             {/* Status segmented control — one bordered plate, divided segments */}
             <div

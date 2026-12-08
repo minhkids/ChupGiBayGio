@@ -5,6 +5,8 @@ import { secureHeaders } from 'hono/secure-headers';
 import cmsAdminRoutes from './cmsAdminRoutes';
 import partnerRoutes from './partnerRoutes';
 import communitySpots from './communitySpots';
+import communityReports from './communityReports';
+import { clampImageWidth, isBlockedImageHost, resizedImageResponse } from './imageDelivery';
 import spotLocationSearch from './spotLocationSearch';
 import cyclingRoute from './cyclingRoute';
 import postcardRoutes from './postcardRoute';
@@ -191,13 +193,7 @@ app.get('/api/spot-images/:spotId/:imageName', async (c) => {
 
   const object = await c.env.R2_BUCKET.get(`spots/${spotId}/${imageName}`);
   if (!object) return c.json({ error: 'Không tìm thấy ảnh.' }, 404);
-  return new Response(object.body, {
-    headers: {
-      'Content-Type': object.httpMetadata?.contentType || 'application/octet-stream',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-      'X-Content-Type-Options': 'nosniff'
-    }
-  });
+  return serveStoredImage(c.req.url, c.req.query('w'), object);
 });
 
 app.get('/api/admin-images/:entity/:imageName', async (c) => {
@@ -207,14 +203,47 @@ app.get('/api/admin-images/:entity/:imageName', async (c) => {
     || !/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(imageName)) return c.json({ error: 'Đường dẫn ảnh không hợp lệ.' }, 400);
   const object = await c.env.R2_BUCKET.get(`admin/${entity}/${imageName}`);
   if (!object) return c.json({ error: 'Không tìm thấy ảnh.' }, 404);
-  return new Response(object.body, {
+  return serveStoredImage(c.req.url, c.req.query('w'), object);
+});
+
+app.get('/api/media', async (c) => {
+  const src = c.req.query('src') || '';
+  const width = clampImageWidth(c.req.query('w'));
+  let target: URL;
+  try { target = new URL(src); }
+  catch { return c.json({ error: 'Ảnh không hợp lệ.' }, 400); }
+  if (target.protocol !== 'https:' || target.username || target.password || isBlockedImageHost(target.hostname)) {
+    return c.json({ error: 'Ảnh không hợp lệ.' }, 400);
+  }
+  const known = await c.env.DB.prepare('SELECT id FROM spots WHERE cover_image_url = ? OR instr(gallery_urls, ?) > 0 LIMIT 1')
+    .bind(target.toString(), target.toString()).first();
+  if (!known) return c.json({ error: 'Không tìm thấy ảnh.' }, 404);
+  try {
+    const upstream = await fetch(target.toString(), width
+      ? { cf: { image: { width, quality: 70, fit: 'scale-down', format: 'auto' } } } as RequestInit
+      : undefined);
+    const type = upstream.headers.get('content-type') || '';
+    if (!upstream.ok || !type.startsWith('image/')) return c.redirect(target.toString(), 302);
+    const headers = new Headers();
+    headers.set('Content-Type', type.split(';')[0]);
+    headers.set('Cache-Control', 'public, max-age=86400');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    return new Response(upstream.body, { status: 200, headers });
+  } catch {
+    return c.redirect(target.toString(), 302);
+  }
+});
+
+async function serveStoredImage(requestUrl: string, widthValue: string | undefined, object: R2ObjectBody): Promise<Response> {
+  const original = new Response(object.body, {
     headers: {
       'Content-Type': object.httpMetadata?.contentType || 'application/octet-stream',
       'Cache-Control': 'public, max-age=31536000, immutable',
-      'X-Content-Type-Options': 'nosniff'
-    }
+      'X-Content-Type-Options': 'nosniff',
+    },
   });
-});
+  return resizedImageResponse(requestUrl, clampImageWidth(widthValue), original);
+}
 
 // Search spots
 app.get('/api/search', async (c) => {
@@ -568,6 +597,7 @@ app.delete('/api/admin/services/:id', async (c) => {
 
 app.route('/', postcardRoutes);
 app.route('/', communitySpots);
+app.route('/', communityReports);
 app.route('/', partnerRoutes);
 app.route('/', cmsAdminRoutes);
 

@@ -47,6 +47,10 @@ const summary = (record: ServiceListing) => {
     : minimum ? `${minimum.toLocaleString('vi-VN')}đ/cuộn` : 'Chưa nhập giá';
   return [record.cheapestRollName || 'Chưa khai báo cuộn rẻ nhất', rollPrice, record.ward, record.district].filter(Boolean).join(' · ');
 };
+const loadSpotReports = () => Promise.resolve(serviceHubApi.listSpotReports?.() ?? [])
+  .then(reports => Array.isArray(reports) ? reports : [])
+  .catch(() => [] as { id: string; spotName: string; reason: string; note: string }[]);
+
 const isPendingCommunitySpot = (record: ServiceListing) => record.category === 'spot'
   && record.slug?.startsWith('community-') === true
   && record.isActive === false;
@@ -76,6 +80,7 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
   const [trendArticlesOpen, setTrendArticlesOpen] = useState(false);
   const [placeCategoriesOpen, setPlaceCategoriesOpen] = useState(false);
   const [placeFilter, setPlaceFilter] = useState('all');
+  const [spotReports, setSpotReports] = useState<{ id: string; spotName: string; reason: string; note: string }[]>([]);
   const editorRef = useRef<HTMLFormElement>(null);
   const editRecord = (record: ServiceListing) => {
     setDraft(record);
@@ -93,9 +98,14 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
     setLoading(true);
     setError('');
     try {
-      const [items, categoryOptions] = await Promise.all([serviceHubApi.adminList(), serviceHubApi.listPlaceCategories().catch(() => DEFAULT_PLACE_CATEGORIES)]);
+      const [items, categoryOptions, reports] = await Promise.all([
+        serviceHubApi.adminList(),
+        serviceHubApi.listPlaceCategories().catch(() => DEFAULT_PLACE_CATEGORIES),
+        loadSpotReports(),
+      ]);
       setRecords(items);
       setPlaceCategories(categoryOptions);
+      setSpotReports(reports);
     }
     catch (err) {
       serviceHubApi.logout();
@@ -106,8 +116,12 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
   useEffect(() => {
     if (!tokenValid) return;
     let active = true;
-    Promise.all([serviceHubApi.adminList(), serviceHubApi.listPlaceCategories().catch(() => DEFAULT_PLACE_CATEGORIES)]).then(([items, categoryOptions]) => {
-      if (active) { setRecords(items); setPlaceCategories(categoryOptions); }
+    Promise.all([
+      serviceHubApi.adminList(),
+      serviceHubApi.listPlaceCategories().catch(() => DEFAULT_PLACE_CATEGORIES),
+      loadSpotReports(),
+    ]).then(([items, categoryOptions, reports]) => {
+      if (active) { setRecords(items); setPlaceCategories(categoryOptions); setSpotReports(reports); }
     })
       .catch((err: unknown) => {
         serviceHubApi.logout();
@@ -329,6 +343,12 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
                     </div>
                   </article>)}
                 </div>
+              </section>}
+              {category === 'spot' && <section aria-label="Báo thông tin sai" className="mb-5 space-y-2 rounded-2xl border border-[#D8CFBD] bg-white p-4">
+                <h3 className="font-bold text-[#2C2621]">Báo thông tin sai / hết mùa ({spotReports.length})</h3>
+                {spotReports.length === 0 ? <p className="text-xs text-[#6E655B]">Chưa có báo cáo mới.</p> : spotReports.slice(0, 12).map(report => (
+                  <p key={report.id} className="text-sm leading-relaxed text-[#554D43]"><span className="font-semibold">{report.spotName || 'Điểm chụp'}</span> · {report.reason === 'out_of_season' ? 'Hết mùa' : 'Thông tin chưa đúng'}{report.note ? ` — ${report.note}` : ''}</p>
+                ))}
               </section>}
               {category === 'spot' && placeCategoriesOpen && <PlaceCategoriesAdminPanel embedded categories={placeCategories} onCategoriesChange={changePlaceCategories} onBack={() => setPlaceCategoriesOpen(false)} />}
               {category === 'spot' && <nav aria-label="Lọc nhóm địa điểm" className="mb-4 grid gap-2 sm:grid-cols-2">

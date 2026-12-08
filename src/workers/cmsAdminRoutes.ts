@@ -28,6 +28,26 @@ cms.use('*', async (c, next) => {
   await next();
 });
 
+cms.get('/api/admin/spot-reports', async (c) => {
+  const { results } = await getD1(c.env).prepare(`SELECT r.id, r.spot_id, r.notes, r.reported_at, s.name AS spot_name
+    FROM community_reports r LEFT JOIN spots s ON s.id = r.spot_id
+    ORDER BY r.reported_at DESC LIMIT 100`).all();
+  return c.json((results || []).map((value) => {
+    const row = value as Record<string, unknown>;
+    let reason = 'wrong_info';
+    let note = '';
+    try {
+      const parsed = JSON.parse(String(row.notes || '{}')) as { reason?: string; note?: string };
+      if (parsed.reason === 'wrong_info' || parsed.reason === 'out_of_season') reason = parsed.reason;
+      note = typeof parsed.note === 'string' ? parsed.note : '';
+    } catch { note = String(row.notes || ''); }
+    return {
+      id: String(row.id || ''), spotId: String(row.spot_id || ''), spotName: String(row.spot_name || ''),
+      reason, note, reportedAt: String(row.reported_at || ''),
+    };
+  }));
+});
+
 cms.post('/api/admin/postcard-quota/reset', async (c) => {
   const cache = c.env.CACHE;
   if (!cache) return c.json({ error: 'CACHE chưa được cấu hình.' }, 503);

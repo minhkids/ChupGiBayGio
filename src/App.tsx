@@ -14,11 +14,10 @@ import {
 import { useWeather } from './hooks/useWeather';
 import { useMapLocationPicker } from './hooks/useMapLocationPicker';
 import { useCatalogRevision } from './hooks/useCatalogRevision';
-import { getCurrentMonthInVietnam, matchesSeasonalStatusFilter } from './utils/season';
-import { matchesSpotMonth } from './utils/upcomingSpots';
-import { DEFAULT_PLACE_CATEGORIES, ensureChristmasPlaceCategory, matchesPlaceCategory } from './utils/placeCategories';
-import { calculateDistanceKm } from './utils/geo';
-import { recommendFilmForSpot } from './utils/filmAdvisor';
+import { getCurrentMonthInVietnam } from './utils/season';
+import { DEFAULT_PLACE_CATEGORIES, ensureChristmasPlaceCategory } from './utils/placeCategories';
+import { browseSpots, districtChoices } from './utils/spotBrowse';
+import { spotKeyFromPath, spotPublicPath } from './utils/spotCopy';
 import { readSavedSpotIds } from './utils/savedSpots';
 import { AlertCircle } from 'lucide-react';
 import { containerVariants, itemVariants } from './utils/motion-tokens';
@@ -49,7 +48,7 @@ export function App() {
 
   // Filter State
   const [filters, setFilters] = useState<FilterState>({
-    month: currentMonth,
+    month: null,
     season: 'autumn',
     regionId: 'hanoi',
     status: 'ALL',
@@ -59,6 +58,7 @@ export function App() {
     cost: 'ALL',
     filmId: 'ALL',
     searchQuery: '',
+    district: '',
     onlyNearby: false,
     userCoords: null,
     radiusKm: 25
@@ -147,6 +147,7 @@ export function App() {
       cost: 'ALL',
       filmId: 'ALL',
       searchQuery: '',
+      district: '',
       onlyNearby: false,
       userCoords: null,
       radiusKm: 25
@@ -168,93 +169,42 @@ export function App() {
     }
   };
 
-  // Filter and Rank Spots
-  const filteredSpots = useMemo(() => {
-    return spots
-      .map(spot => {
-        // Calculate distance if user coords are present
-        let distanceKm: number | undefined = undefined;
-        if (filters.userCoords) {
-          distanceKm = calculateDistanceKm(
-            filters.userCoords.lat,
-            filters.userCoords.lng,
-            spot.lat,
-            spot.lng
-          );
-        }
-        return { ...spot, distanceKm };
-      })
-      .filter(spot => {
-        // Region
-        if (filters.regionId !== 'all' && spot.regionId !== filters.regionId) {
-          return false;
-        }
+  const filteredSpots = useMemo(
+    () => browseSpots(spots, filters, currentMonth),
+    [spots, filters, currentMonth],
+  );
+  const districts = useMemo(() => districtChoices(spots), [spots]);
 
-        // Month
-        if (!matchesSpotMonth(spot.seasonalTrend, filters.month)) return false;
+  const handleSelectSpot = (spot: Spot | null) => {
+    setSelectedSpot(spot);
+    if (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/')) return;
+    const next = spot ? spotPublicPath(spot) : (spotKeyFromPath(window.location.pathname) ? '/' : `${window.location.pathname}${window.location.search}`);
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+      window.history.pushState({ spotId: spot?.id ?? null }, '', next);
+    }
+  };
 
-        // Status
-        if (!matchesSeasonalStatusFilter(spot.seasonalTrend, filters.status)) return false;
+  useEffect(() => {
+    const key = spotKeyFromPath(window.location.pathname);
+    if (!key || spots.length === 0) return;
+    const match = spots.find(item => item.slug === key || item.id === key);
+    if (match) setSelectedSpot(match);
+  }, [spots]);
 
-        // Time of Day
-        if (filters.timeOfDay !== 'ALL' && spot.bestTimeOfDay !== filters.timeOfDay) {
-          return false;
-        }
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const key = spotKeyFromPath(window.location.pathname);
+      setSelectedSpot(key ? spots.find(item => item.slug === key || item.id === key) ?? null : null);
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, [spots]);
 
-        // Concept
-        if (filters.concept !== 'ALL' && !spot.seasonalTrend.conceptTags.includes(filters.concept)) {
-          return false;
-        }
-
-        // Venue category
-        if (!matchesPlaceCategory(spot.seasonalTrend, filters.placeCategory)) return false;
-
-        // Cost
-        if (filters.cost !== 'ALL' && spot.costType !== filters.cost) {
-          return false;
-        }
-
-        // Film Stock Filter
-        if (filters.filmId && filters.filmId !== 'ALL') {
-          const rec = recommendFilmForSpot(spot, filters.month || currentMonth);
-          if (rec.film.id !== filters.filmId) {
-            return false;
-          }
-        }
-
-        // Nearby Radius filter
-        if (filters.onlyNearby && spot.distanceKm !== undefined) {
-          if (spot.distanceKm > filters.radiusKm) {
-            return false;
-          }
-        }
-
-        // Search Query
-        if (filters.searchQuery.trim() !== '') {
-          const q = filters.searchQuery.toLowerCase();
-          const matchName = spot.name.toLowerCase().includes(q);
-          const matchAddr = spot.address.toLowerCase().includes(q);
-          const matchTrend = spot.seasonalTrend.trendTitle.toLowerCase().includes(q);
-          const matchLens = spot.recommendedLenses.some(l => l.toLowerCase().includes(q));
-          const matchDesc = spot.description.toLowerCase().includes(q);
-          if (!matchName && !matchAddr && !matchTrend && !matchLens && !matchDesc) {
-            return false;
-          }
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        // If sorting nearby
-        if (filters.onlyNearby && a.distanceKm !== undefined && b.distanceKm !== undefined) {
-          return a.distanceKm - b.distanceKm;
-        }
-        // Otherwise sort by PEAK priority first, then trend score
-        if (a.seasonalTrend.status === 'PEAK' && b.seasonalTrend.status !== 'PEAK') return -1;
-        if (b.seasonalTrend.status === 'PEAK' && a.seasonalTrend.status !== 'PEAK') return 1;
-        return (b.seasonalTrend.trendScore || 0) - (a.seasonalTrend.trendScore || 0);
-      });
-  }, [spots, filters, currentMonth]);
+  useEffect(() => {
+    document.title = selectedSpot
+      ? `${selectedSpot.name} — Chụp Gì Bây Giờ`
+      : 'Chụp Gì Bây Giờ? Gợi Ý Địa Điểm Chụp Ảnh Theo Mùa';
+  }, [selectedSpot]);
 
   const savedSpots = useMemo(() => {
     return spots.filter(s => savedSpotIds.includes(s.id));
@@ -280,7 +230,7 @@ export function App() {
           filteredSpots={filteredSpots}
           allSpots={spots}
           selectedSpot={selectedSpot}
-          onSelectSpot={setSelectedSpot}
+          onSelectSpot={handleSelectSpot}
           savedSpotIds={savedSpotIds}
           onToggleSave={handleToggleSave}
           filters={filters}
@@ -334,7 +284,7 @@ export function App() {
           onClose={() => setIsSavedModalOpen(false)}
           savedSpots={savedSpots}
           onRemoveSave={handleToggleSave}
-          onSelectSpot={setSelectedSpot}
+          onSelectSpot={handleSelectSpot}
         />
         </Suspense>
 
@@ -378,6 +328,7 @@ export function App() {
         {activeView === 'grid' && (
           <FilterBar
             filters={filters}
+            districts={districts}
             placeCategories={placeCategories}
             onChangeFilters={setFilters}
             onResetFilters={handleResetFilters}
@@ -439,14 +390,14 @@ export function App() {
                         spot={spot}
                         isSaved={savedSpotIds.includes(spot.id)}
                         onToggleSave={handleToggleSave}
-                        onSelectSpot={setSelectedSpot}
+                        onSelectSpot={handleSelectSpot}
                       />
                     ) : (
                       <SpotCard
                         spot={spot}
                         isSaved={savedSpotIds.includes(spot.id)}
                         onToggleSave={handleToggleSave}
-                        onSelectSpot={setSelectedSpot}
+                        onSelectSpot={handleSelectSpot}
                       />
                     )}
                   </motion.div>
@@ -476,7 +427,7 @@ export function App() {
           <SpotDetailModal
             spot={selectedSpot}
             placeCategories={placeCategories}
-            onClose={() => setSelectedSpot(null)}
+            onClose={() => handleSelectSpot(null)}
             isSaved={savedSpotIds.includes(selectedSpot.id)}
             onToggleSave={handleToggleSave}
             onOpenAddPostModal={(spotId) => {

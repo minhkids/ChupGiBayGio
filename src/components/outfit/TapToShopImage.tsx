@@ -5,6 +5,8 @@ import { VisualOutfitHotspot } from './VisualOutfitHotspot';
 import { OutfitTapToShopModal } from './OutfitTapToShopModal';
 import { PinReferenceButton } from '../planner/PinReferenceButton';
 import { fetchPostOutfits, fetchSpotOutfits } from '../../services/outfitService';
+import { SpotImage } from '../media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
 
 interface TapToShopImageProps {
   src: string;
@@ -62,11 +64,11 @@ export const TapToShopImage: React.FC<TapToShopImageProps> = ({
     <div className={`relative overflow-hidden group select-none ${className}`}>
       {/* 1. Base Image Container */}
       <div className={`relative w-full ${aspectRatio} overflow-hidden bg-neutral-100 dark:bg-neutral-800`}>
-        <img
+        <SpotImage
           src={src}
           alt={alt}
+          width={SPOT_IMAGE_WIDTH.detail}
           className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${imageClassName}`}
-          loading="lazy"
         />
 
         {/* Subtle vignette gradient when hovered */}

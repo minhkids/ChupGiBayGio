@@ -620,7 +620,7 @@ export const ShootPlannerDrawer: React.FC<ShootPlannerDrawerProps> = ({
 
                 {/* Footer Brand Info */}
                 <div style={{ marginTop: 32, paddingTop: 16, borderTop: '1px solid #e7e5e4', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#a8a29e' }}>
-                  <span>Tạo tự động từ chupgibaygio.vn · Cẩm nang check-in & nhiếp ảnh Hà Nội</span>
+                  <span>Tạo tự động từ chupgibaygio.com · Cẩm nang check-in & nhiếp ảnh Hà Nội</span>
                   <span>Gửi thợ ảnh trước buổi chụp để thống nhất góc máy</span>
                 </div>
               </div>

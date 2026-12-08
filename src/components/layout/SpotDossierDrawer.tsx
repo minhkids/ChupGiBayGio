@@ -8,6 +8,7 @@ import { fetchSpotOutfits } from '../../services/outfitService';
 import { getPhotographersForSpot } from '../../data/mockPhotographers';
 import { PartnerPhotographersForSpot } from '../photographers/PartnerPhotographersForSpot';
 import { calculateDistanceKm, formatDistance } from '../../utils/geo';
+import { hasDetailText, shootTimeDisplay } from '../../utils/spotCopy';
 
 const PoseCamera = lazy(() => import('../features/PoseCamera').then(module => ({ default: module.PoseCamera })));
 
@@ -52,6 +53,7 @@ export function SpotDossierDrawer(props: SpotDossierDrawerProps) {
 }
 
 function DossierContent({ spot, month, onClose, onSelectPhotographer, onOpenPhotographers, onReportSpot, onOpenAddPost }: SpotDossierDrawerProps & { spot: Spot }) {
+  const shootTime = shootTimeDisplay(spot.bestTimeDescription);
   const plan = useShootPlan();
   const [tab, setTab] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -128,7 +130,7 @@ function DossierContent({ spot, month, onClose, onSelectPhotographer, onOpenPhot
           </figure>}
           <section><h3 className={heading}>{spot.seasonalTrend.trendTitle || 'Bối cảnh'}</h3><p className="text-sm leading-7 text-stone-300">{spot.description}</p></section>
           <div className="grid grid-cols-2 gap-2"><button type="button" className={control} onClick={() => onReportSpot?.(spot)}>Báo tình trạng hoa</button><button type="button" className={control} onClick={() => onOpenAddPost?.(spot.id)}>Gửi bài viết</button></div>
-          <dl className="space-y-4 border-y border-editorial-border py-5 text-sm"><div><dt className={heading}>Khung giờ đẹp</dt><dd>{spot.bestTimeDescription}</dd></div><div><dt className={heading}>Ánh sáng</dt><dd className="leading-6 text-stone-300">{spot.lightingNotes}</dd><dd className="mt-1 text-xs text-stone-400">{spot.sunOrientation}</dd></div></dl>
+          <dl className="space-y-4 border-y border-editorial-border py-5 text-sm"><div><dt className={heading}>Khung giờ đẹp</dt><dd>{shootTime.tone === 'known' ? shootTime.text : <span className="text-stone-400">{shootTime.text}</span>}</dd></div>{(hasDetailText(spot.lightingNotes) || hasDetailText(spot.sunOrientation)) && <div><dt className={heading}>Ánh sáng</dt>{hasDetailText(spot.lightingNotes) && <dd className="leading-6 text-stone-300">{spot.lightingNotes}</dd>}{hasDetailText(spot.sunOrientation) && <dd className="mt-1 text-xs text-stone-400">{spot.sunOrientation}</dd>}</div>}</dl>
           <section><h3 className={heading}>Ghi chú góc chụp</h3><ol className="space-y-4">{spot.photographyTips.map((tip, i) => <li key={`${i}-${tip}`} className="flex gap-3 text-sm leading-6"><span className="text-kodak-amber">{String(i + 1).padStart(2, '0')}</span><span className="text-stone-300">{tip}</span></li>)}</ol>{spot.poseTip && <p className="mt-4 border-l-2 border-kodak-amber pl-3 text-sm leading-6 text-stone-300">{spot.poseTip}</p>}</section>
           {availablePoses.length > 0 && <section><h3 className={heading}>Thử dáng trước ống kính</h3><label htmlFor={`${id}-pose`} className="mb-2 block text-xs text-stone-400">{suggestedPoses.length ? 'Dáng phù hợp địa điểm' : 'Thư viện dáng tham khảo'}</label><select id={`${id}-pose`} value={poseId} onChange={event => setPoseId(event.target.value)} className="min-h-11 w-full rounded-md border border-editorial-border bg-editorial-surface px-3 text-sm">{availablePoses.map(pose => <option key={pose.id} value={pose.id}>{pose.name}</option>)}</select>{selectedPose && <><p className="my-3 text-xs leading-6 text-stone-400">{selectedPose.tips}</p><button type="button" className={`${control} w-full`} onClick={() => setCameraPose(selectedPose)}><Camera size={16} />Mở camera thử dáng</button></>}</section>}
           <a className={`${control} w-full`} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`}><ExternalLink size={14} />Chỉ đường đến điểm chụp</a>

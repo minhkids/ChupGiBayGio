@@ -421,7 +421,7 @@ export const ShootPlanProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const generateBriefText = useCallback(() => {
     const lines: string[] = [];
     lines.push('📸 BẢN KẾ HOẠCH & DỰ TOÁN BUỔI CHỤP');
-    lines.push('Tạo từ: Chụp Gì Bây Giờ (chupgibaygio.vn)');
+    lines.push('Tạo từ: Chụp Gì Bây Giờ (chupgibaygio.com)');
     lines.push('====================================');
     lines.push('');
 

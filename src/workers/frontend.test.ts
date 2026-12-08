@@ -29,6 +29,25 @@ describe('frontend HTTPS enforcement', () => {
     expect(await response.text()).toBe('app shell');
   });
 
+  it('serves a spot sitemap and per-spot tags without the research description', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json([
+      { id: '1', slug: 'ho-guom', name: 'Hồ Gươm', address: 'Hoàn Kiếm', description: 'NOTE nội bộ' },
+    ]));
+    const assets = vi.fn(async () => new Response('<html><head><title>Home</title><meta property="og:description" content="old" /></head><body></body></html>', { headers: { 'Content-Type': 'text/html' } }));
+    const sitemap = await worker.fetch(new Request('https://chupgibaygio.com/sitemap.xml'), { ASSETS: { fetch: assets } });
+    expect(sitemap.headers.get('content-type')).toContain('xml');
+    expect(await sitemap.text()).toContain('https://chupgibaygio.com/spot/ho-guom');
+    const page = await worker.fetch(new Request('https://chupgibaygio.com/spot/ho-guom'), { ASSETS: { fetch: assets } });
+    const html = await page.text();
+    expect(html).toContain('Hồ Gươm — Chụp Gì Bây Giờ');
+    expect(html).not.toContain('NOTE nội bộ');
+    const assetCalls = assets.mock.calls.length;
+    const preview = await worker.fetch(new Request('https://cursor-review-fixes-87d4-chupgibaygio.minhchinh54.workers.dev/api/spots'), { ASSETS: { fetch: assets } });
+    expect(await preview.text()).toContain('Hồ Gươm');
+    expect(assets.mock.calls.length).toBe(assetCalls);
+    fetchMock.mockRestore();
+  });
+
   it('does not force HTTPS on loopback development hosts', async () => {
     const fetch = vi.fn(async () => assetsResponse());
     const response = await worker.fetch(
