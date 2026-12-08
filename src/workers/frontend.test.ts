@@ -72,11 +72,11 @@ describe('frontend HTTPS enforcement', () => {
     const sitemap = await worker.fetch(new Request('https://chupgibaygio.com/sitemap.xml'), { ASSETS: { fetch: assets } });
     expect(sitemap.status).toBe(503);
     expect(assets).not.toHaveBeenCalled();
-    expect(fetchMock).toHaveBeenCalledWith('https://chupgibaygio.minhchinh54.workers.dev/api/spots', expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith('https://chupgibaygio.com/api/spots', expect.anything());
     fetchMock.mockRestore();
   });
 
-  it('uses the workers.dev spot list when a preview alias has no D1 binding', async () => {
+  it('uses the public API when a preview alias has no D1 binding', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json([
       { id: '9', slug: 'ho-dieu-hoa-me-tri-vinhomes-green-bay', name: 'Hồ điều hòa Mễ Trì (Vinhomes Green Bay)', address: 'Nam Từ Liêm' },
     ]));

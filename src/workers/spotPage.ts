@@ -71,11 +71,12 @@ export async function loadPublicSpots(db: D1Database): Promise<PublicSpotRow[]> 
 }
 
 /**
- * Preview aliases do not receive the D1 binding. This host is the workers.dev
- * front door, which proxies /api to the zone. Do not fetch the zone URL directly:
- * that subrequest fails when the worker was itself invoked on the zone.
+ * Branch preview aliases are served on workers.dev and do not receive the D1
+ * binding. Fetching another workers.dev host from there is a same-zone
+ * subrequest and fails. The public API is on a different zone, so this URL
+ * works from the alias. Production passes DB and never calls this.
  */
-export const PREVIEW_SPOTS_URL = 'https://chupgibaygio.minhchinh54.workers.dev/api/spots';
+export const PREVIEW_SPOTS_URL = 'https://chupgibaygio.com/api/spots';
 
 export async function loadPublicSpotsFromPreviewHost(fetchImpl: typeof fetch = fetch): Promise<PublicSpotRow[]> {
   const response = await fetchImpl(PREVIEW_SPOTS_URL, { headers: { Accept: 'application/json' } });
