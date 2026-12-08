@@ -184,6 +184,22 @@ describe('admin spot edits read back by the map', () => {
     expect(JSON.parse(String(row.seasonal_trend))).toMatchObject({ trendTitle: 'Miami - Tống Duy Tân', bloomPercentage: 40, conceptTags: ['SUNSET'], trendScore: 88 });
   });
 
+  it('hides and restores a spot with isActive and leaves the rest of the row alone', async () => {
+    const { env, headers, id } = await fixture();
+    const before = await publicSpot(env, id);
+    const hidden = await worker.request(`/api/admin/cms/spots/${id}`, { method: 'PUT', headers, body: JSON.stringify({ isActive: false }) }, env);
+    expect(hidden.status).toBe(200);
+    expect(await publicSpot(env, id)).toBeUndefined();
+    const stored = await env.DB.prepare('SELECT name, golden_hour, is_active, seasonal_trend FROM spots WHERE id = ?').bind(id).first<Record<string, unknown>>();
+    expect(stored).toMatchObject({ name: before.name, golden_hour: before.golden_hour, is_active: 0 });
+    const shown = await worker.request(`/api/admin/cms/spots/${id}`, { method: 'PUT', headers, body: JSON.stringify({ name: 'Old spot', isActive: true }) }, env);
+    expect(shown.status).toBe(200);
+    expect(await publicSpot(env, id)).toMatchObject({ id, name: 'Old spot', is_active: 1 });
+    const invalid = await worker.request(`/api/admin/cms/spots/${id}`, { method: 'PUT', headers, body: JSON.stringify({ isActive: 'no' }) }, env);
+    expect(invalid.status).toBe(400);
+    expect((await env.DB.prepare('SELECT is_active FROM spots WHERE id = ?').bind(id).first<Record<string, unknown>>())?.is_active).toBe(1);
+  });
+
   it('stores an explicit commercial fee instead of turning it into a ticket', async () => {
     const { env, headers, body, id } = await fixture();
     const response = await worker.request(`/api/admin/cms/spots/${id}`, {

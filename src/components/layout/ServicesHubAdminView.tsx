@@ -182,6 +182,17 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
     finally { setLoading(false); }
   };
 
+  const setSpotVisible = async (record: ServiceListing, isActive: boolean) => {
+    setLoading(true);
+    setError('');
+    try {
+      await serviceHubApi.setSpotActive(record.id, isActive);
+      setNotice(isActive ? `Đã hiện “${record.name}” trên bản đồ.` : `Đã ẩn “${record.name}” khỏi bản đồ.`);
+      await load();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Không đổi được trạng thái địa điểm.'); }
+    finally { setLoading(false); }
+  };
+
   const remove = async (id: string, isLegacy = false) => {
     if (!window.confirm('Xóa mục dịch vụ này?')) return;
     setLoading(true);
@@ -356,7 +367,7 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
               </nav>}
               {loading && <p className="mb-3 text-xs text-[#6E655B]">Đang tải…</p>}
               <div className="space-y-2">
-                {visibleRecords.map((record) => <article key={record.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E2DAD0] p-3"><div className="min-w-0"><h3 className="truncate text-sm font-bold">{record.name}</h3><p className="truncate text-xs text-[#6E655B]">{summary(record)}</p></div><div className="flex shrink-0 gap-1"><button type="button" aria-label={`Sửa ${record.name}`} onClick={() => editRecord(record)} className="rounded-lg p-2 hover:bg-[#EFE9DF]"><Pencil className="h-4 w-4" /></button><button type="button" aria-label={`Xóa ${record.name}`} onClick={() => void remove(record.id, record.isLegacy)} className="rounded-lg p-2 text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button></div></article>)}
+                {visibleRecords.map((record) => <article key={record.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E2DAD0] p-3"><div className="min-w-0"><h3 className="truncate text-sm font-bold">{record.name}{record.category === 'spot' && record.isActive === false ? <span className="ml-2 rounded-full bg-[#F4D2A9] px-2 py-0.5 text-[10px] font-bold text-[#713719]">Đang ẩn</span> : null}</h3><p className="truncate text-xs text-[#6E655B]">{summary(record)}</p></div><div className="flex shrink-0 gap-1">{record.category === 'spot' && <button type="button" aria-pressed={record.isActive !== false} aria-label={record.isActive === false ? `Hiện ${record.name} trên bản đồ` : `Ẩn ${record.name} khỏi bản đồ`} onClick={() => void setSpotVisible(record, record.isActive === false)} className="rounded-lg px-2 py-2 text-xs font-semibold text-[#8A4A2C] hover:bg-[#EFE9DF]">{record.isActive === false ? 'Hiện' : 'Ẩn'}</button>}<button type="button" aria-label={`Sửa ${record.name}`} onClick={() => editRecord(record)} className="rounded-lg p-2 hover:bg-[#EFE9DF]"><Pencil className="h-4 w-4" /></button><button type="button" aria-label={`Xóa ${record.name}`} onClick={() => void remove(record.id, record.isLegacy)} className="rounded-lg p-2 text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button></div></article>)}
                 {!loading && visibleRecords.length === 0 && <p className="rounded-xl bg-white p-5 text-sm text-[#6E655B]">Chưa có thông tin trong nhóm này. Thêm mục mới hoặc chọn nhóm khác.</p>}
               </div>
               <div className="mt-5"><BulkImportPanel key={category} category={category} onImport={importRecords} /></div>
@@ -369,6 +380,8 @@ export const ServicesHubAdminView: React.FC<Props> = () => {
               {category === 'outfit' && <>{textField('ID địa điểm liên kết (tùy chọn)', 'spotId')}{textField('Chất liệu', 'material')}</>}
               {category === 'photographer' && <>{textField('Thiết bị — Body', 'gearBody')}{textField('Thiết bị — Lens', 'gearLens')}{textField('Đánh giá', 'rating', 'Ví dụ: 4.9 / 5')}{textField('Số lượt đánh giá', 'reviewCount')}{listField('URL ảnh portfolio', 'portfolioPhotos')}<label className="block space-y-1.5 text-xs font-semibold text-[#554D43]">Gói chụp (JSON)<textarea className={`${inputClass} min-h-24`} placeholder='[{"name":"Gói cơ bản","price":1500000,"duration":"2 giờ","deliveredPhotos":20}]' value={packagesText} onChange={(event) => { const value = event.target.value; setPackagesText(value); try { const parsed: unknown = JSON.parse(value); if (Array.isArray(parsed)) setDraft((current) => ({ ...current, packages: parsed })); } catch { /* Preserve partial JSON while typing. */ } }} /></label></>}
               {category === 'spot' && <>
+                <label className="flex items-center gap-2 text-sm font-semibold text-[#554D43]"><input type="checkbox" checked={draft.isActive !== false} onChange={(event) => setField('isActive', event.target.checked)} />Hiện trên bản đồ</label>
+                <p className="text-xs text-[#6E655B]">Tắt để ẩn địa điểm khỏi bản đồ công khai. Thông tin vẫn nằm trong quản trị.</p>
                 <fieldset className="space-y-3 rounded-xl border border-[#D8CFBD] p-3">
                   <legend className="text-xs font-bold">Dự kiến mùa tới</legend>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.upcoming === true} onChange={event => setField('upcoming', event.target.checked)} />Có thể hot mùa tới (? pin)</label>

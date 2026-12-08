@@ -116,6 +116,14 @@ describe('serviceHubApi.request', () => {
     expect(payload).not.toHaveProperty('bloomPercentage');
   });
 
+  it('sends only isActive when hiding a spot', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'spot-1', isActive: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    await serviceHubApi.setSpotActive('spot-1', false);
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/cms/spots/spot-1', expect.objectContaining({ method: 'PUT' }));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ isActive: false });
+  });
+
   it('routes legacy service listings back to the legacy update and delete endpoints', async () => {
     const legacy = { id: 'legacy-audit', category: 'rental', name: 'Legacy rental', address: 'Hà Nội', data: '{}' };
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(Response.json(url === '/api/admin/services' ? [legacy] : []))));

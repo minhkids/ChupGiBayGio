@@ -378,10 +378,14 @@ cms.post('/api/admin/cms/trendArticles', async (c) => {
 cms.put('/api/admin/cms/:table/:id', async (c) => {
   const table = c.req.param('table'); const id = c.req.param('id');
   const body = await c.req.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || !(table === 'trendArticles' ? text(body.title, 180) : named(body))) return c.json({ error: 'Tên hiển thị là bắt buộc.' }, 400);
+  const visibilityOnly = table === 'spots' && !!body && typeof body.isActive === 'boolean' && Object.keys(body).every(key => key === 'isActive');
+  if (!body || !(table === 'trendArticles' ? text(body.title, 180) : visibilityOnly || named(body))) return c.json({ error: 'Tên hiển thị là bắt buộc.' }, 400);
+  if (table === 'spots' && hasField(body, 'isActive') && typeof body.isActive !== 'boolean') return c.json({ error: 'Trạng thái hiện trên bản đồ không hợp lệ.' }, 400);
   const db = getD1(c.env);
   let result: D1Result;
-  if (table === 'spots') {
+  if (table === 'spots' && visibilityOnly) {
+    result = await db.prepare('UPDATE spots SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').bind(body.isActive ? 1 : 0, id).run();
+  } else if (table === 'spots') {
     const sets: string[] = [];
     const values: unknown[] = [];
     const assign = (column: string, value: unknown) => { sets.push(`${column} = ?`); values.push(value); };
@@ -426,6 +430,7 @@ cms.put('/api/admin/cms/:table/:id', async (c) => {
     if (placeCategories) seasonalPatch.placeCategories = placeCategories;
     if (bloomPercentage !== undefined) seasonalPatch.bloomPercentage = bloomPercentage;
     assign('name', text(body.name, 160));
+    if (body.isActive === true || body.isActive === false) assign('is_active', body.isActive ? 1 : 0);
     if (hasField(body, 'slug')) assign('slug', text(body.slug, 180));
     if (hasField(body, 'regionId')) assign('region_id', text(body.regionId, 80) || 'hanoi');
     if (hasField(body, 'address')) assign('address', text(body.address));
