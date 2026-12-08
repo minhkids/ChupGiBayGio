@@ -2,6 +2,8 @@ import { buildSitemap, findPublicSpot, injectSpotMeta, loadPublicSpots } from '.
 
 type FrontendBindings = {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
+  /** Read-only. Same D1 database as the API worker, used for sitemap and spot meta. */
+  DB?: D1Database;
 };
 
 const HTTPS_HOSTS = new Set(['chupgibaygio.com', 'www.chupgibaygio.com']);
@@ -29,7 +31,8 @@ export default {
     }
 
     if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
-      return new Response(buildSitemap(await loadPublicSpots()), {
+      if (!env.DB) return new Response('Spot list is unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      return new Response(buildSitemap(await loadPublicSpots(env.DB)), {
         headers: {
           'Content-Type': 'application/xml; charset=utf-8',
           'Cache-Control': 'public, max-age=300',
@@ -45,7 +48,7 @@ export default {
       if (!type.includes('text/html')) return withSecurity(shell, enforceHttps);
       let key = spotMatch[1];
       try { key = decodeURIComponent(key); } catch { /* Keep the raw path segment. */ }
-      const spot = findPublicSpot(await loadPublicSpots(), key);
+      const spot = env.DB ? findPublicSpot(await loadPublicSpots(env.DB), key) : null;
       const html = spot ? injectSpotMeta(await shell.text(), spot) : await shell.text();
       const headers = new Headers(shell.headers);
       headers.set('Content-Type', 'text/html; charset=utf-8');

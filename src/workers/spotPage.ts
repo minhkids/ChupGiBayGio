@@ -62,13 +62,10 @@ export function injectSpotMeta(html: string, spot: PublicSpotRow): string {
   return next;
 }
 
-export async function loadPublicSpots(): Promise<PublicSpotRow[]> {
-  try {
-    const response = await fetch(`${SITE}/api/spots`);
-    if (!response.ok) return [];
-    const data: unknown = await response.json();
-    return Array.isArray(data) ? data as PublicSpotRow[] : [];
-  } catch {
-    return [];
-  }
+/** Active spots only. Read from D1 so the frontend worker does not fetch its own zone. */
+export const PUBLIC_SPOTS_SQL = 'SELECT id, slug, name, address, cover_image_url FROM spots WHERE is_active = 1';
+
+export async function loadPublicSpots(db: D1Database): Promise<PublicSpotRow[]> {
+  const { results } = await db.prepare(PUBLIC_SPOTS_SQL).all<PublicSpotRow>();
+  return (results || []).filter(row => String(row?.slug || row?.id || '').trim());
 }

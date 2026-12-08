@@ -96,6 +96,7 @@ jobs:
           alias_name="${alias_name#-}"
           alias_name="${alias_name%-}"
           echo "Preview alias: ${alias_name}"
+          echo "Expected preview: https://${alias_name}-chupgibaygio.minhchinh54.workers.dev"
           npx --yes wrangler@4.149.0 versions upload --config wrangler.toml --preview-alias "${alias_name}"
 
   # =========================================================================
