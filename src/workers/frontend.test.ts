@@ -66,11 +66,27 @@ describe('frontend HTTPS enforcement', () => {
     fetchMock.mockRestore();
   });
 
-  it('does not publish a two-url sitemap when the database binding is missing', async () => {
+  it('does not publish a two-url sitemap when neither D1 nor the preview spot list responds', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('nope', { status: 502 }));
     const assets = vi.fn(async () => assetsResponse());
     const sitemap = await worker.fetch(new Request('https://chupgibaygio.com/sitemap.xml'), { ASSETS: { fetch: assets } });
     expect(sitemap.status).toBe(503);
     expect(assets).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith('https://chupgibaygio.minhchinh54.workers.dev/api/spots', expect.anything());
+    fetchMock.mockRestore();
+  });
+
+  it('uses the workers.dev spot list when a preview alias has no D1 binding', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json([
+      { id: '9', slug: 'ho-dieu-hoa-me-tri-vinhomes-green-bay', name: 'Hồ điều hòa Mễ Trì (Vinhomes Green Bay)', address: 'Nam Từ Liêm' },
+    ]));
+    const assets = vi.fn(async () => new Response('<html><head><title>Home</title><meta property="og:title" content="old" /><meta property="og:description" content="old" /><meta property="og:url" content="https://chupgibaygio.com/" /><link rel="canonical" href="https://chupgibaygio.com/" /></head></html>', { headers: { 'Content-Type': 'text/html' } }));
+    const sitemap = await worker.fetch(new Request('https://cursor-spot-meta-d1-87d4-chupgibaygio.minhchinh54.workers.dev/sitemap.xml'), { ASSETS: { fetch: assets } });
+    expect(sitemap.status).toBe(200);
+    expect(await sitemap.text()).toContain('https://chupgibaygio.com/spot/ho-dieu-hoa-me-tri-vinhomes-green-bay');
+    const page = await worker.fetch(new Request('https://cursor-spot-meta-d1-87d4-chupgibaygio.minhchinh54.workers.dev/spot/ho-dieu-hoa-me-tri-vinhomes-green-bay'), { ASSETS: { fetch: assets } });
+    expect(await page.text()).toContain('<title>Hồ điều hòa Mễ Trì (Vinhomes Green Bay) — Chụp Gì Bây Giờ</title>');
+    fetchMock.mockRestore();
   });
 
   it('does not force HTTPS on loopback development hosts', async () => {

@@ -69,3 +69,17 @@ export async function loadPublicSpots(db: D1Database): Promise<PublicSpotRow[]> 
   const { results } = await db.prepare(PUBLIC_SPOTS_SQL).all<PublicSpotRow>();
   return (results || []).filter(row => String(row?.slug || row?.id || '').trim());
 }
+
+/**
+ * Preview aliases do not receive the D1 binding. This host is the workers.dev
+ * front door, which proxies /api to the zone. Do not fetch the zone URL directly:
+ * that subrequest fails when the worker was itself invoked on the zone.
+ */
+export const PREVIEW_SPOTS_URL = 'https://chupgibaygio.minhchinh54.workers.dev/api/spots';
+
+export async function loadPublicSpotsFromPreviewHost(fetchImpl: typeof fetch = fetch): Promise<PublicSpotRow[]> {
+  const response = await fetchImpl(PREVIEW_SPOTS_URL, { headers: { Accept: 'application/json' } });
+  if (!response.ok) return [];
+  const data: unknown = await response.json();
+  return Array.isArray(data) ? data.filter(row => row && typeof row === 'object' && String((row as PublicSpotRow).slug || (row as PublicSpotRow).id || '').trim()) as PublicSpotRow[] : [];
+}
