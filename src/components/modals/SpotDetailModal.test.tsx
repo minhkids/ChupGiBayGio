@@ -25,6 +25,21 @@ it('labels a candidate as a forecast rather than showing an unverified bloom per
   expect(screen.queryByText('Tình trạng hoa nở: 85%')).toBeNull();
 });
 
+it('hides empty sun and lighting rows and softens an unverified shoot time', () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([])));
+  const spot = {
+    ...MOCK_SPOTS[0],
+    sunOrientation: '',
+    lightingNotes: '   ',
+    bestTimeDescription: 'Chưa xác minh khung giờ chụp',
+  };
+  render(<ShootPlanProvider><SpotDetailModal spot={spot} onClose={vi.fn()} isSaved={false} onToggleSave={vi.fn()} /></ShootPlanProvider>);
+  expect(screen.queryByText(/Hướng mặt trời/)).toBeNull();
+  expect(screen.queryByText(/Lưu ý ánh sáng/)).toBeNull();
+  expect(screen.queryByText('Chưa xác minh khung giờ chụp')).toBeNull();
+  expect(screen.getByText(/Khung giờ chụp chưa được kiểm lại/)).toBeTruthy();
+});
+
 it('omits the film recommendation from spot detail', () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([]), { status: 200 })));
   render(<ShootPlanProvider><SpotDetailModal

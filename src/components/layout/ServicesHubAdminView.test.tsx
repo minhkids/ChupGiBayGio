@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ServicesHubAdminView } from './ServicesHubAdminView';
 import { serviceHubApi } from '../../services/serviceHubApi';
 
-vi.mock('../../services/serviceHubApi', () => ({ serviceHubApi: { adminList: vi.fn().mockResolvedValue([]), listPlaceCategories: vi.fn().mockResolvedValue([
+vi.mock('../../services/serviceHubApi', () => ({ serviceHubApi: { adminList: vi.fn().mockResolvedValue([]), listSpotReports: vi.fn().mockResolvedValue([]), listPlaceCategories: vi.fn().mockResolvedValue([
   { id: 'CAFE', label: 'Quán cà phê', sortOrder: 1 },
   { id: 'VINTAGE', label: 'Vintage', sortOrder: 2 },
   { id: 'SHOPPING_MALL', label: 'Trung tâm thương mại', sortOrder: 3 },

@@ -10,7 +10,6 @@ import {
   Bike,
 
   Camera,
-  Clock,
   Sparkles,
   MapPin,
   Check,
@@ -45,6 +44,13 @@ import { SingleFilmLabCard } from './layout/SingleFilmLabCard';
 import { formatDistance, getNearestSpots } from '../utils/geo';
 import { useShootPlan } from '../context/ShootPlanContext';
 import { CyclingStoryController, type CyclingStoryMode } from './map/CyclingStoryController';
+import { MapBrowseControls } from './map/MapBrowseControls';
+import { ShootTimeNote } from './map/ShootTimeNote';
+import { WeatherStatus } from './map/WeatherStatus';
+import { SpotReportButton } from './modals/SpotReportButton';
+import { spotDisplayTitle, spotPublicPath, spotSharePayload } from '../utils/spotCopy';
+import { SpotImage } from './media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../utils/spotMedia';
 
 const ShootServicesHubDrawer = lazy(() => import('./layout/ShootServicesHubDrawer').then(m => ({ default: m.ShootServicesHubDrawer })));
 const ShootPlannerDrawer = lazy(() => import('./planner/ShootPlannerDrawer').then(m => ({ default: m.ShootPlannerDrawer })));
@@ -280,11 +286,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
   // Share handler
   const handleShareSpot = async (spot: Spot) => {
-    const shareData = {
-      title: `${spot.name} — Chụp Gì Bây Giờ`,
-      text: `Điểm chụp ${spot.name}: ${spot.seasonalTrend?.trendTitle} (${spot.description})`,
-      url: window.location.href
-    };
+    const shareData = spotSharePayload(spot, window.location.origin);
 
     if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
       try {
@@ -297,8 +299,8 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
     }
 
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      showToast('Đã sao chép liên kết vào clipboard!');
+      await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
+      showToast('Đã sao chép tên, địa chỉ và liên kết!');
     } catch {
       showToast('Không thể sao chép liên kết');
     }
@@ -394,6 +396,9 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
       {/* MOBILE MAP CONTROLS (< lg) */}
       {/* ========================================================================= */}
       <div className="lg:hidden fixed top-2.5 inset-x-2.5 z-30 pointer-events-none">
+        <div className="mb-2">
+          <WeatherStatus weather={weather} />
+        </div>
         <div className="flex items-center justify-end gap-2 pointer-events-auto">
           {/* Chỉ hiển thị khu vực đang có dữ liệu địa điểm */}
           <div className="h-11 bg-[#FAF8F4]/95 backdrop-blur-md border border-[#D8CFBD] rounded-full shadow-lg px-3 flex items-center space-x-1.5 shrink-0">
@@ -594,6 +599,8 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
         {/* ─── STYLE CATEGORY MOODBOARD ─── */}
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 space-y-4">
+          <WeatherStatus weather={weather} />
+          <MapBrowseControls filters={filters} onChangeFilters={onChangeFilters} spots={filteredSpots} allSpots={allSpots} onSelectSpot={onSelectSpot} />
           <MapStyleCategoryBrowser
             categories={placeCategories}
             selectedCategory={filters.placeCategory}
@@ -669,7 +676,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
                       className={`relative w-9 h-9 rounded-md overflow-hidden border-2 shrink-0 transition-transform ${activePhotoIdx === pIdx ? 'border-terracotta scale-105' : 'border-white/60 opacity-80'
                         }`}
                     >
-                      <img src={photo} alt="" className="w-full h-full object-cover" />
+                      <SpotImage src={photo} alt="" width={SPOT_IMAGE_WIDTH.thumb} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -680,12 +687,13 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
             <div className="px-5 pt-4 pb-4 border-b border-[#D8CFBD] shrink-0">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0 pr-2">
-                  <span className="text-xs font-semibold text-terracotta block truncate">
-                    {selectedSpot.seasonalTrend?.trendTitle}
-                  </span>
+                  {selectedSpot.seasonalTrend?.trendTitle && selectedSpot.seasonalTrend.trendTitle !== spotDisplayTitle(selectedSpot) ? <span className="text-xs font-semibold text-terracotta block truncate">
+                    {selectedSpot.seasonalTrend.trendTitle}
+                  </span> : null}
                   <h2 className="font-editorial text-2xl font-bold leading-tight text-[#2C2621] line-clamp-2 mt-1">
-                    {selectedSpot.name}
+                    {spotDisplayTitle(selectedSpot)}
                   </h2>
+                  <p className="mt-1 truncate text-[11px] text-[#8C8377]">{window.location.host}{spotPublicPath(selectedSpot)}</p>
                   {selectedSpot.seasonalTrend.placeCategories?.length ? <div className="mt-2 flex flex-wrap gap-1">{selectedSpot.seasonalTrend.placeCategories.map(id => <span key={id} className="rounded-full bg-[#ECE4D0] px-2 py-1 text-[10px] font-semibold text-[#554D43]">{getPlaceCategoryLabel(id, placeCategories)}</span>)}</div> : null}
                 </div>
                 <div className="flex items-center space-x-1 shrink-0">
@@ -738,6 +746,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
                   <button type="button" aria-label="Chạy hành trình đạp xe (Story)" onClick={() => startSpotCyclingStory(selectedSpot)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#C76B3C] bg-[#C76B3C] px-4 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#A9552E]"><Bike className="h-5 w-5" />Chạy hành trình đạp xe (Story)</button>
                   <a href={`/?postcard=1&location=${encodeURIComponent(selectedSpot.name)}`} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#D8CFBD] bg-white text-sm font-semibold text-[#8F3F23]">Làm bưu thiếp từ ảnh này</a>
+                  <SpotReportButton spotId={selectedSpot.id} />
 
                   {/* Spot description */}
                   <div className="bg-[#F3EAD7] border border-[#D8CFBD] rounded-xl p-4 space-y-2">
@@ -759,13 +768,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
                     </h3>
 
                     {/* Golden Hour / Best Time */}
-                    <div className="flex items-start space-x-2.5 text-sm">
-                      <Clock className="w-4 h-4 text-amberFilm shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-bold text-[#2C2621]">Khung giờ đẹp: </span>
-                        <span className="text-[#6E655B]">{selectedSpot.bestTimeDescription}</span>
-                      </div>
-                    </div>
+                    <ShootTimeNote description={selectedSpot.bestTimeDescription} />
 
                     {/* Recommended Lenses */}
                     <div className="flex items-start space-x-2.5 text-sm">
@@ -868,6 +871,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
         {/* Mobile Moodboard */}
         <div id="map-mobile-moodboard-content" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-3">
+          <MapBrowseControls filters={filters} onChangeFilters={onChangeFilters} spots={filteredSpots} allSpots={allSpots} onSelectSpot={onSelectSpot} />
           <MapStyleCategoryBrowser
             categories={placeCategories}
             selectedCategory={filters.placeCategory}
@@ -898,12 +902,13 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
               <div className="w-full px-4 py-1 flex items-center justify-between">
                 <div className="min-w-0 pr-2">
-                  <span className="text-[10px] font-mono-spec font-bold text-terracotta uppercase block truncate">
-                    {selectedSpot.seasonalTrend?.trendTitle}
-                  </span>
+                  {selectedSpot.seasonalTrend?.trendTitle && selectedSpot.seasonalTrend.trendTitle !== spotDisplayTitle(selectedSpot) ? <span className="text-[10px] font-mono-spec font-bold text-terracotta uppercase block truncate">
+                    {selectedSpot.seasonalTrend.trendTitle}
+                  </span> : null}
                   <h3 className="font-editorial text-lg font-bold text-[#2C2621] truncate">
-                    {selectedSpot.name}
+                    {spotDisplayTitle(selectedSpot)}
                   </h3>
+                  <p className="truncate text-[11px] text-[#8C8377]">{window.location.host}{spotPublicPath(selectedSpot)}</p>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -959,7 +964,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
                         className={`w-9 h-9 rounded-md overflow-hidden border-2 shrink-0 ${activePhotoIdx === pIdx ? 'border-terracotta scale-105' : 'border-white/60 opacity-80'
                           }`}
                       >
-                        <img src={photo} alt="" className="w-full h-full object-cover" />
+                        <SpotImage src={photo} alt="" width={SPOT_IMAGE_WIDTH.thumb} className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -1015,6 +1020,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
               <button type="button" aria-label="Chạy hành trình đạp xe (Story)" onClick={() => startSpotCyclingStory(selectedSpot)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#C76B3C] bg-[#C76B3C] px-4 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#A9552E]"><Bike className="h-5 w-5" />Chạy hành trình đạp xe (Story)</button>
                   <a href={`/?postcard=1&location=${encodeURIComponent(selectedSpot.name)}`} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#D8CFBD] bg-white text-sm font-semibold text-[#8F3F23]">Làm bưu thiếp từ ảnh này</a>
+                  <SpotReportButton spotId={selectedSpot.id} />
 
               {/* Photography Guide */}
               <div className="space-y-3 pt-1">
@@ -1023,13 +1029,7 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
                   Cẩm nang chụp ảnh & thiết bị
                 </h4>
 
-                <div className="flex items-start space-x-2 text-xs">
-                  <Clock className="w-4 h-4 text-amberFilm shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold text-[#2C2621]">Khung giờ đẹp: </span>
-                    <span className="text-[#6E655B]">{selectedSpot.bestTimeDescription}</span>
-                  </div>
-                </div>
+                <ShootTimeNote description={selectedSpot.bestTimeDescription} compact />
 
                 <div className="flex items-start space-x-2 text-xs">
                   <Camera className="w-4 h-4 text-terracotta shrink-0 mt-0.5" />

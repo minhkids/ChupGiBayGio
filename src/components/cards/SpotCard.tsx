@@ -14,6 +14,9 @@ import { cameraSpring } from '../../utils/motion-tokens';
 import { AnimatedBookmark } from '../animations/AnimatedBookmark';
 import { useShootPlan } from '../../context/ShootPlanContext';
 import { PinReferenceButton } from '../planner/PinReferenceButton';
+import { SpotImage } from '../media/SpotImage';
+import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
+import { spotDisplayTitle } from '../../utils/spotCopy';
 
 interface SpotCardProps {
   spot: Spot;
@@ -46,12 +49,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({
     >
       {/* 1. ẢNH LỚN TRÀN VIỀN (h-44 w-full) - TÔN VINH GÓC CHỤP NHIẾP ẢNH */}
       <div className="relative h-48 w-full bg-[#EFE9DF] overflow-hidden border-b border-[#EFE9DF]">
-        <img 
-                  src={spot.coverImageUrl} 
-                  alt={spot.name} 
-                  loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                />
+        <SpotImage src={spot.coverImageUrl} alt={spot.name} width={SPOT_IMAGE_WIDTH.card} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   <PinReferenceButton imageUrl={spot.coverImageUrl} label={spot.name} className="absolute bottom-2 left-2" />
         
         {/* Badge kính mờ tinh tế nổi góc trên bên trái */}
@@ -107,7 +105,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({
       <div className="p-5 flex flex-col gap-2.5">
         <div className="flex items-center justify-between text-xs text-[#8C8377]">
           <span className="font-semibold text-terracotta dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-md text-xs font-mono-spec uppercase tracking-wider truncate max-w-[240px]">
-            {spot.seasonalTrend?.trendTitle || 'Mùa thu Hà Nội'}
+            {spot.seasonalTrend?.trendTitle && spot.seasonalTrend.trendTitle !== spotDisplayTitle(spot) ? spot.seasonalTrend.trendTitle : 'Điểm chụp'}
           </span>
           <span className="text-[11px] font-mono-spec text-[#8C8377] flex items-center gap-1 shrink-0">
             <Tag className="w-3 h-3 text-neutral-400" />
@@ -117,7 +115,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({
 
         {/* Tiêu đề hiển thị trọn vẹn 2 dòng - KHÔNG bị cắt cụt */}
         <h3 className="font-editorial text-base font-bold text-[#2C2621] group-hover:text-[#C76B3C] transition-colors line-clamp-2 leading-snug">
-          {spot.name}
+          {spotDisplayTitle(spot)}
         </h3>
 
         {/* Địa chỉ cụ thể */}

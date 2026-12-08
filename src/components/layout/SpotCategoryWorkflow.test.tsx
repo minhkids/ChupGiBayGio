@@ -9,7 +9,7 @@ const spots = [
   { id: 'c', category: 'spot' as const, name: 'Chưa gán', placeCategories: [] },
 ];
 vi.mock('../../services/serviceHubApi', () => ({ serviceHubApi: {
-  adminList: vi.fn(), listPlaceCategories: vi.fn(), update: vi.fn(), create: vi.fn(), logout: vi.fn(),
+  adminList: vi.fn(), listSpotReports: vi.fn().mockResolvedValue([]), listPlaceCategories: vi.fn(), update: vi.fn(), create: vi.fn(), logout: vi.fn(),
   createPlaceCategory: vi.fn(), updatePlaceCategory: vi.fn(), removePlaceCategory: vi.fn(),
 } }));
 vi.mock('./BulkImportPanel', () => ({ BulkImportPanel: () => null }));

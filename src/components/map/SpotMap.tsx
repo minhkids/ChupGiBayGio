@@ -10,6 +10,7 @@ import { Compass, Layers, Key, Check, ExternalLink } from 'lucide-react';
 import { type FilmLab } from '../../data/filmLabsData';
 import { MapSpotLegend } from './MapSpotLegend';
 import { useCatalogRevision } from '../../hooks/useCatalogRevision';
+import { escapeAttribute, spotImageSrc, SPOT_IMAGE_PLACEHOLDER, SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
 
 interface SpotMapProps {
   editorial?: boolean;
@@ -358,7 +359,7 @@ export const SpotMap: React.FC<SpotMapProps> = ({
       }
 
       const iconHtml = `
-        <div class="relative cursor-pointer transition-transform hover:scale-110 ${isSelected ? 'scale-125 z-50' : 'z-20'}">
+        <div class="relative cursor-pointer transition-transform hover:scale-110 ${isSelected ? 'scale-125 z-50' : 'z-20'}" style="opacity:${spot.outOfSeason ? 0.45 : 1}" title="${spot.outOfSeason ? 'Ngoài mùa này' : ''}">
           ${pulseRing}
           <div style="background-color: ${markerBg}; border: 1.5px solid #1C1D1F; box-shadow: 2px 2px 0px #1C1D1F;" 
                class="w-7 h-7 flex items-center justify-center text-white font-mono text-[11px] font-bold">
@@ -382,7 +383,7 @@ export const SpotMap: React.FC<SpotMapProps> = ({
       const popupContent = `
         <div style="width: 250px; font-family: 'Manrope', system-ui, sans-serif;" class="overflow-hidden">
           <div style="position: relative; height: 120px; background-color: #1C1D1F;">
-            <img src="${spot.coverImageUrl}" style="width: 100%; height: 100%; object-fit: cover;" alt="${spot.name}" />
+            <img src="${escapeAttribute(spotImageSrc(spot.coverImageUrl, SPOT_IMAGE_WIDTH.popup))}" data-full="${escapeAttribute(spot.coverImageUrl || SPOT_IMAGE_PLACEHOLDER)}" onerror="if(this.dataset.full&&this.getAttribute('src')!==this.dataset.full){this.src=this.dataset.full}else{this.onerror=null;this.src='${SPOT_IMAGE_PLACEHOLDER}'}" style="width: 100%; height: 100%; object-fit: cover;" alt="${escapeAttribute(spot.name)}" loading="lazy" decoding="async" />
             <div data-reference-pin></div>
             <span style="position: absolute; top: 6px; left: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 700; background: ${markerBg}; color: #fff; padding: 2px 5px; border: 1px solid #1C1D1F;">
               ${isUpcomingCandidate(spot.seasonalTrend) ? 'Địa điểm chụp ảnh' : statusInfo.label}

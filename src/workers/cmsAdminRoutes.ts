@@ -28,6 +28,26 @@ cms.use('*', async (c, next) => {
   await next();
 });
 
+cms.get('/api/admin/spot-reports', async (c) => {
+  const { results } = await getD1(c.env).prepare(`SELECT r.id, r.spot_id, r.notes, r.reported_at, s.name AS spot_name
+    FROM community_reports r LEFT JOIN spots s ON s.id = r.spot_id
+    ORDER BY r.reported_at DESC LIMIT 100`).all();
+  return c.json((results || []).map((value) => {
+    const row = value as Record<string, unknown>;
+    let reason = 'wrong_info';
+    let note = '';
+    try {
+      const parsed = JSON.parse(String(row.notes || '{}')) as { reason?: string; note?: string };
+      if (parsed.reason === 'wrong_info' || parsed.reason === 'out_of_season') reason = parsed.reason;
+      note = typeof parsed.note === 'string' ? parsed.note : '';
+    } catch { note = String(row.notes || ''); }
+    return {
+      id: String(row.id || ''), spotId: String(row.spot_id || ''), spotName: String(row.spot_name || ''),
+      reason, note, reportedAt: String(row.reported_at || ''),
+    };
+  }));
+});
+
 cms.post('/api/admin/postcard-quota/reset', async (c) => {
   const cache = c.env.CACHE;
   if (!cache) return c.json({ error: 'CACHE chưa được cấu hình.' }, 503);
@@ -113,6 +133,14 @@ async function placeCategoriesExist(db: D1Database, categories: string[]): Promi
 function categoryIdFromLabel(label: string): string {
   return label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').toUpperCase()
     .replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40).replace(/_+$/g, '');
+}
+
+function hasField(body: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined;
+}
+
+function explicitCostType(value: unknown): 'FREE' | 'TICKET' | 'COMMERCIAL_FEE' | null {
+  return value === 'FREE' || value === 'TICKET' || value === 'COMMERCIAL_FEE' ? value : null;
 }
 
 function candidateFields(body: Record<string, unknown>) {
@@ -214,7 +242,7 @@ cms.post('/api/admin/spots', async (c) => {
   const recommendedLenses = boundedStringArray(body.recommendedLenses ?? [], 12, 120);
   const conceptTags = validatedConceptTags(body.conceptTags ?? []);
   const placeCategories = validatedPlaceCategories(body.placeCategories ?? []);
-  const bloomPercentage = body.bloomPercentage === undefined ? 85 : Number(body.bloomPercentage);
+  const bloomPercentage = body.bloomPercentage === undefined || body.bloomPercentage === null || body.bloomPercentage === '' ? 85 : Number(body.bloomPercentage);
   if (!recommendedLenses || !conceptTags || !placeCategories || !(await placeCategoriesExist(getD1(c.env), placeCategories)) || !Number.isInteger(bloomPercentage) || bloomPercentage < 0 || bloomPercentage > 100) return c.json({ error: 'Phần trăm hiện trạng, ống kính, nhóm địa điểm hoặc concept không hợp lệ.' }, 400);
   const spotStatus = text(body.spotStatus, 20) || 'ACTIVE';
   const statusValidUntil = text(body.statusValidUntil, 10);
@@ -227,8 +255,8 @@ cms.post('/api/admin/spots', async (c) => {
   if (!candidate) return c.json({ error: 'Dự kiến mùa tới cần cờ bật/tắt và tháng dự kiến 1–12.' }, 400);
   const entryFee = text(body.entryFee, 200);
   const ticketPriceRange = text(body.ticketPriceRange, 200) || entryFee;
-  const costType = ticketPriceRange && !/miễn phí|\bfree\b/i.test(ticketPriceRange) ? 'TICKET' : 'FREE';
-  const seasonalTrend = JSON.stringify({ id, trendTitle: text(body.goldenHour, 300), startMonth: monthNumbers.length ? Math.min(...monthNumbers) : 1, endMonth: monthNumbers.length ? Math.max(...monthNumbers) : 12, bestMonths: monthNumbers, status: spotStatus, ...(spotStatus !== 'ACTIVE' ? { statusValidUntil } : {}), bloomPercentage, conceptTags, placeCategories, isTrending: false, trendScore: 0, ...candidate });
+  const costType = explicitCostType(body.costType) || (ticketPriceRange && !/miễn phí|\bfree\b/i.test(ticketPriceRange) ? 'TICKET' : 'FREE');
+  const seasonalTrend = JSON.stringify({ id, trendTitle: text(body.name, 160), startMonth: monthNumbers.length ? Math.min(...monthNumbers) : 1, endMonth: monthNumbers.length ? Math.max(...monthNumbers) : 12, bestMonths: monthNumbers, status: spotStatus, ...(spotStatus !== 'ACTIVE' ? { statusValidUntil } : {}), bloomPercentage, conceptTags, placeCategories, isTrending: false, trendScore: 0, ...candidate });
   const bestTimeDescription = body.bestTimeDescription === undefined ? text(body.goldenHour, 300) : text(body.bestTimeDescription, 1000);
   await getD1(c.env).prepare(`INSERT INTO spots (id, region_id, name, slug, address, lat, lng, best_time_of_day,
     best_time_description, recommended_lenses, cost_type, ticket_price_range, cover_image_url, description, district, best_months, golden_hour, entry_fee, parking_fee, source_url, seasonal_trend)
@@ -350,47 +378,89 @@ cms.post('/api/admin/cms/trendArticles', async (c) => {
 cms.put('/api/admin/cms/:table/:id', async (c) => {
   const table = c.req.param('table'); const id = c.req.param('id');
   const body = await c.req.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || !(table === 'trendArticles' ? text(body.title, 180) : named(body))) return c.json({ error: 'Tên hiển thị là bắt buộc.' }, 400);
+  const visibilityOnly = table === 'spots' && !!body && typeof body.isActive === 'boolean' && Object.keys(body).every(key => key === 'isActive');
+  if (!body || !(table === 'trendArticles' ? text(body.title, 180) : visibilityOnly || named(body))) return c.json({ error: 'Tên hiển thị là bắt buộc.' }, 400);
+  if (table === 'spots' && hasField(body, 'isActive') && typeof body.isActive !== 'boolean') return c.json({ error: 'Trạng thái hiện trên bản đồ không hợp lệ.' }, 400);
   const db = getD1(c.env);
   let result: D1Result;
-  if (table === 'spots') {
-    const lat = Number(body.lat); const lng = Number(body.lng); const months = array(body.bestMonths);
-    if (!text(body.slug, 180) || !text(body.address) || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || months.some((month) => !Number.isInteger(month) || Number(month) < 1 || Number(month) > 12)) return c.json({ error: 'Thông tin địa điểm hoặc tọa độ không hợp lệ.' }, 400);
+  if (table === 'spots' && visibilityOnly) {
+    result = await db.prepare('UPDATE spots SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').bind(body.isActive ? 1 : 0, id).run();
+  } else if (table === 'spots') {
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    const assign = (column: string, value: unknown) => { sets.push(`${column} = ?`); values.push(value); };
+    if (hasField(body, 'slug') && !text(body.slug, 180)) return c.json({ error: 'Thông tin địa điểm hoặc tọa độ không hợp lệ.' }, 400);
+    if (hasField(body, 'address') && !text(body.address)) return c.json({ error: 'Thông tin địa điểm hoặc tọa độ không hợp lệ.' }, 400);
+    const lat = hasField(body, 'lat') ? Number(body.lat) : undefined;
+    const lng = hasField(body, 'lng') ? Number(body.lng) : undefined;
+    if ((lat !== undefined && (!Number.isFinite(lat) || lat < -90 || lat > 90)) || (lng !== undefined && (!Number.isFinite(lng) || lng < -180 || lng > 180))) {
+      return c.json({ error: 'Thông tin địa điểm hoặc tọa độ không hợp lệ.' }, 400);
+    }
+    const months = hasField(body, 'bestMonths') ? array(body.bestMonths) : undefined;
+    if (months?.some((month) => !Number.isInteger(month) || Number(month) < 1 || Number(month) > 12)) return c.json({ error: 'Thông tin địa điểm hoặc tọa độ không hợp lệ.' }, 400);
     const spotStatus = text(body.spotStatus, 20);
     const statusValidUntil = text(body.statusValidUntil, 10);
-    const recommendedLenses = body.recommendedLenses === undefined ? undefined : boundedStringArray(body.recommendedLenses, 12, 120);
-    const conceptTags = body.conceptTags === undefined ? undefined : validatedConceptTags(body.conceptTags);
-    const placeCategories = body.placeCategories === undefined ? undefined : validatedPlaceCategories(body.placeCategories);
-    const bloomPercentage = body.bloomPercentage === undefined ? undefined : Number(body.bloomPercentage);
-    if (body.recommendedLenses !== undefined && !recommendedLenses
-      || body.conceptTags !== undefined && !conceptTags
-      || body.placeCategories !== undefined && (!placeCategories || !(await placeCategoriesExist(getD1(c.env), placeCategories)))
-      || body.bloomPercentage !== undefined && (!Number.isInteger(bloomPercentage) || Number(bloomPercentage) < 0 || Number(bloomPercentage) > 100)) {
+    const recommendedLenses = !hasField(body, 'recommendedLenses') ? undefined : boundedStringArray(body.recommendedLenses, 12, 120);
+    const conceptTags = !hasField(body, 'conceptTags') ? undefined : validatedConceptTags(body.conceptTags);
+    const placeCategories = !hasField(body, 'placeCategories') ? undefined : validatedPlaceCategories(body.placeCategories);
+    const bloomProvided = hasField(body, 'bloomPercentage') && body.bloomPercentage !== null && body.bloomPercentage !== '';
+    const bloomPercentage = bloomProvided ? Number(body.bloomPercentage) : undefined;
+    if (hasField(body, 'recommendedLenses') && !recommendedLenses
+      || hasField(body, 'conceptTags') && !conceptTags
+      || hasField(body, 'placeCategories') && (!placeCategories || !(await placeCategoriesExist(getD1(c.env), placeCategories)))
+      || bloomProvided && (!Number.isInteger(bloomPercentage) || Number(bloomPercentage) < 0 || Number(bloomPercentage) > 100)) {
       return c.json({ error: 'Phần trăm hiện trạng, ống kính, nhóm địa điểm hoặc concept không hợp lệ.' }, 400);
     }
-    if (body.spotStatus !== undefined && (!['PEAK', 'ACTIVE', 'ENDING_SOON'].includes(spotStatus) || (spotStatus !== 'ACTIVE' && !/^\d{4}-\d{2}-\d{2}$/.test(statusValidUntil)))) {
+    if (hasField(body, 'spotStatus') && (!['PEAK', 'ACTIVE', 'ENDING_SOON'].includes(spotStatus) || (spotStatus !== 'ACTIVE' && !/^\d{4}-\d{2}-\d{2}$/.test(statusValidUntil)))) {
       return c.json({ error: 'Nhãn theo mùa cần trạng thái hợp lệ và hạn kiểm chứng YYYY-MM-DD.' }, 400);
     }
     const candidate = candidateFields(body);
     if (!candidate) return c.json({ error: 'Dự kiến mùa tới cần cờ bật/tắt và tháng dự kiến 1–12.' }, 400);
-    const entryFee = text(body.entryFee, 200);
-    const ticketPriceRange = text(body.ticketPriceRange, 200) || entryFee;
-    const costType = ticketPriceRange && !/miễn phí|\bfree\b/i.test(ticketPriceRange) ? 'TICKET' : 'FREE';
-    const seasonalPatch = JSON.stringify({
-      ...candidate,
-      trendTitle: text(body.goldenHour, 300),
-      startMonth: months.length ? Math.min(...months.map(Number)) : 1,
-      endMonth: months.length ? Math.max(...months.map(Number)) : 12,
-      bestMonths: months.map(Number),
-      ...(body.spotStatus !== undefined ? { status: spotStatus, statusValidUntil: spotStatus === 'ACTIVE' ? null : statusValidUntil } : {}),
-      ...(conceptTags !== undefined ? { conceptTags } : {}),
-      ...(placeCategories !== undefined ? { placeCategories } : {}),
-      ...(bloomPercentage !== undefined ? { bloomPercentage } : {}),
-    });
-    const bestTimeDescription = body.bestTimeDescription === undefined ? text(body.goldenHour, 300) : text(body.bestTimeDescription, 1000);
-    // Patch only admin-owned fields; retain concept tags and other map metadata.
-    result = await db.prepare(`UPDATE spots SET name = ?, slug = ?, region_id = ?, address = ?, district = ?, lat = ?, lng = ?, best_time_of_day = ?, golden_hour = ?, best_months = ?, cost_type = ?, ticket_price_range = ?, entry_fee = ?, parking_fee = ?, source_url = ?, cover_image_url = ?, description = ?, best_time_description = ?, recommended_lenses = COALESCE(?, recommended_lenses), seasonal_trend = json_patch(CASE WHEN json_valid(seasonal_trend) THEN seasonal_trend ELSE '{}' END, ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
-      .bind(text(body.name, 160), text(body.slug, 180), text(body.regionId, 80) || 'hanoi', text(body.address), text(body.district, 120), lat, lng, text(body.bestTimeOfDay, 40) || 'afternoon', text(body.goldenHour, 300), jsonText(months), costType, ticketPriceRange, entryFee, text(body.parkingFee, 200), text(body.sourceUrl, 2000), text(body.coverImageUrl, 2000), text(body.description), bestTimeDescription, recommendedLenses === undefined ? null : jsonText(recommendedLenses), seasonalPatch, id).run();
+    const seasonalPatch: Record<string, unknown> = { ...candidate, trendTitle: text(body.name, 160) };
+    if (months) {
+      const monthNumbers = months.map(Number);
+      seasonalPatch.bestMonths = monthNumbers;
+      seasonalPatch.startMonth = monthNumbers.length ? Math.min(...monthNumbers) : 1;
+      seasonalPatch.endMonth = monthNumbers.length ? Math.max(...monthNumbers) : 12;
+      assign('best_months', jsonText(monthNumbers));
+    }
+    if (hasField(body, 'spotStatus')) seasonalPatch.status = spotStatus;
+    if (hasField(body, 'spotStatus')) seasonalPatch.statusValidUntil = spotStatus === 'ACTIVE' ? null : statusValidUntil;
+    if (conceptTags) seasonalPatch.conceptTags = conceptTags;
+    if (placeCategories) seasonalPatch.placeCategories = placeCategories;
+    if (bloomPercentage !== undefined) seasonalPatch.bloomPercentage = bloomPercentage;
+    assign('name', text(body.name, 160));
+    if (body.isActive === true || body.isActive === false) assign('is_active', body.isActive ? 1 : 0);
+    if (hasField(body, 'slug')) assign('slug', text(body.slug, 180));
+    if (hasField(body, 'regionId')) assign('region_id', text(body.regionId, 80) || 'hanoi');
+    if (hasField(body, 'address')) assign('address', text(body.address));
+    if (hasField(body, 'district')) assign('district', text(body.district, 120));
+    if (lat !== undefined) assign('lat', lat);
+    if (lng !== undefined) assign('lng', lng);
+    if (hasField(body, 'bestTimeOfDay')) assign('best_time_of_day', text(body.bestTimeOfDay, 40) || 'afternoon');
+    if (hasField(body, 'goldenHour')) assign('golden_hour', text(body.goldenHour, 300));
+    if (hasField(body, 'entryFee') || hasField(body, 'ticketPriceRange') || explicitCostType(body.costType)) {
+      const explicit = explicitCostType(body.costType);
+      const entryFee = hasField(body, 'entryFee') ? text(body.entryFee, 200) : '';
+      const ticketPriceRange = hasField(body, 'ticketPriceRange') ? text(body.ticketPriceRange, 200) : entryFee;
+      const price = ticketPriceRange || entryFee;
+      const costType = explicit || (price && !/miễn phí|\bfree\b/i.test(price) ? 'TICKET' : 'FREE');
+      assign('cost_type', costType);
+      if (hasField(body, 'ticketPriceRange') || hasField(body, 'entryFee')) assign('ticket_price_range', ticketPriceRange);
+      if (hasField(body, 'entryFee')) assign('entry_fee', entryFee);
+    }
+    if (hasField(body, 'parkingFee')) assign('parking_fee', text(body.parkingFee, 200));
+    if (hasField(body, 'sourceUrl')) assign('source_url', text(body.sourceUrl, 2000));
+    if (hasField(body, 'coverImageUrl')) assign('cover_image_url', text(body.coverImageUrl, 2000));
+    if (hasField(body, 'description')) assign('description', text(body.description));
+    if (hasField(body, 'bestTimeDescription')) assign('best_time_description', text(body.bestTimeDescription, 1000));
+    else if (hasField(body, 'goldenHour')) assign('best_time_description', text(body.goldenHour, 300));
+    sets.push('recommended_lenses = COALESCE(?, recommended_lenses)');
+    values.push(recommendedLenses === undefined ? null : jsonText(recommendedLenses));
+    sets.push(`seasonal_trend = json_patch(CASE WHEN json_valid(seasonal_trend) THEN seasonal_trend ELSE '{}' END, ?)`);
+    values.push(JSON.stringify(seasonalPatch));
+    sets.push('updated_at = CURRENT_TIMESTAMP');
+    result = await db.prepare(`UPDATE spots SET ${sets.join(', ')} WHERE id = ?`).bind(...values, id).run();
   } else if (table === 'trendArticles') {
     if (!trendSection(body.section)) return c.json({ error: 'Tab bài viết không hợp lệ.' }, 400);
     result = await db.prepare('UPDATE trend_articles SET section = ?, title = ?, content = ?, image_url = ?, location = ?, region_id = ?, source_url = ?, is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')

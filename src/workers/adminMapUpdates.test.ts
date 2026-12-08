@@ -102,7 +102,8 @@ describe('admin spot edits read back by the map', () => {
     expect(response.status).toBe(200);
     const row = await publicSpot(env, id);
     expect(row).toMatchObject({ name: 'Updated spot', lat: 22, lng: 106, best_months: '[10,11]' });
-    expect(JSON.parse(String(row.seasonal_trend))).toMatchObject({ status: 'PEAK', statusValidUntil: '2026-11-30', startMonth: 10, endMonth: 11, bestMonths: [10, 11], trendTitle: 'New light', conceptTags: ['SUNSET'], trendScore: 88 });
+    expect(JSON.parse(String(row.seasonal_trend))).toMatchObject({ status: 'PEAK', statusValidUntil: '2026-11-30', startMonth: 10, endMonth: 11, bestMonths: [10, 11], trendTitle: 'Updated spot', conceptTags: ['SUNSET'], trendScore: 88 });
+    expect(row.golden_hour).toBe('New light');
     expect(row.best_time_description).toBe('New light');
   });
 
@@ -168,5 +169,43 @@ describe('admin spot edits read back by the map', () => {
     }, env);
     expect(response.status).toBe(400);
     expect(await publicSpot(env, id)).toEqual(before);
+  });
+
+  it('keeps the place name as the card title and leaves unsent cost and bloom fields alone', async () => {
+    const { env, headers, id } = await fixture();
+    await env.DB.prepare(`UPDATE spots SET cost_type = 'COMMERCIAL_FEE', ticket_price_range = 'Phí thương mại', golden_hour = 'Miami - Tống Duy Tân',
+      seasonal_trend = json_set(seasonal_trend, '$.trendTitle', 'Miami - Tống Duy Tân', '$.bloomPercentage', 40) WHERE id = ?`).bind(id).run();
+    const response = await worker.request(`/api/admin/cms/spots/${id}`, {
+      method: 'PUT', headers, body: JSON.stringify({ name: 'Miami - Tống Duy Tân', slug: 'miami', address: 'Tống Duy Tân', lat: 21.03, lng: 105.85, bloomPercentage: '', costType: null }),
+    }, env);
+    expect(response.status).toBe(200);
+    const row = await publicSpot(env, id);
+    expect(row).toMatchObject({ name: 'Miami - Tống Duy Tân', cost_type: 'COMMERCIAL_FEE', ticket_price_range: 'Phí thương mại', golden_hour: 'Miami - Tống Duy Tân' });
+    expect(JSON.parse(String(row.seasonal_trend))).toMatchObject({ trendTitle: 'Miami - Tống Duy Tân', bloomPercentage: 40, conceptTags: ['SUNSET'], trendScore: 88 });
+  });
+
+  it('hides and restores a spot with isActive and leaves the rest of the row alone', async () => {
+    const { env, headers, id } = await fixture();
+    const before = await publicSpot(env, id);
+    const hidden = await worker.request(`/api/admin/cms/spots/${id}`, { method: 'PUT', headers, body: JSON.stringify({ isActive: false }) }, env);
+    expect(hidden.status).toBe(200);
+    expect(await publicSpot(env, id)).toBeUndefined();
+    const stored = await env.DB.prepare('SELECT name, golden_hour, is_active, seasonal_trend FROM spots WHERE id = ?').bind(id).first<Record<string, unknown>>();
+    expect(stored).toMatchObject({ name: before.name, golden_hour: before.golden_hour, is_active: 0 });
+    const shown = await worker.request(`/api/admin/cms/spots/${id}`, { method: 'PUT', headers, body: JSON.stringify({ name: 'Old spot', isActive: true }) }, env);
+    expect(shown.status).toBe(200);
+    expect(await publicSpot(env, id)).toMatchObject({ id, name: 'Old spot', is_active: 1 });
+    const invalid = await worker.request(`/api/admin/cms/spots/${id}`, { method: 'PUT', headers, body: JSON.stringify({ isActive: 'no' }) }, env);
+    expect(invalid.status).toBe(400);
+    expect((await env.DB.prepare('SELECT is_active FROM spots WHERE id = ?').bind(id).first<Record<string, unknown>>())?.is_active).toBe(1);
+  });
+
+  it('stores an explicit commercial fee instead of turning it into a ticket', async () => {
+    const { env, headers, body, id } = await fixture();
+    const response = await worker.request(`/api/admin/cms/spots/${id}`, {
+      method: 'PUT', headers, body: JSON.stringify({ ...body, entryFee: '200.000đ', costType: 'COMMERCIAL_FEE' }),
+    }, env);
+    expect(response.status).toBe(200);
+    expect(await publicSpot(env, id)).toMatchObject({ cost_type: 'COMMERCIAL_FEE', entry_fee: '200.000đ', ticket_price_range: '200.000đ' });
   });
 });
