@@ -55,7 +55,7 @@ function mapSpotFromAPI(row: any): Spot {
     bestTimeDescription: row.best_time_description,
     lightingNotes: row.lighting_notes,
     sunOrientation: row.sun_orientation,
-    costType: ticketPriceRange && !/miễn phí|\bfree\b/i.test(ticketPriceRange) ? 'TICKET' : (row.cost_type || 'FREE'),
+    costType: row.cost_type === 'COMMERCIAL_FEE' ? 'COMMERCIAL_FEE' : ticketPriceRange && !/miễn phí|\bfree\b/i.test(ticketPriceRange) ? 'TICKET' : (row.cost_type || 'FREE'),
     ticketPriceRange,
     cameraFeePolicy: row.camera_fee_policy || '',
     recommendedLenses: parseJsonField<string[]>(row.recommended_lenses, []),

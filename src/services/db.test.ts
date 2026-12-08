@@ -30,3 +30,10 @@ it('maps an admin-entered entry fee to the public ticket cost fields', async () 
 
   expect(spot).toMatchObject({ costType: 'TICKET', ticketPriceRange: '100.000đ' });
 });
+
+it('keeps a commercial shooting fee distinct from a ticket price', async () => {
+  const row = { id: 'studio', name: 'Studio', entry_fee: '200.000đ', cost_type: 'COMMERCIAL_FEE', ticket_price_range: '200.000đ' };
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([row])));
+  const [spot] = await db.spots.getAll();
+  expect(spot.costType).toBe('COMMERCIAL_FEE');
+});

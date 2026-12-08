@@ -4,6 +4,7 @@ import type { Spot } from '../../types';
 import { getStatusBadgeInfo } from '../../utils/season';
 import { SpotImage } from '../media/SpotImage';
 import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
+import { spotDisplayTitle } from '../../utils/spotCopy';
 
 interface SpotListItemProps {
   spot: Spot;
@@ -64,12 +65,12 @@ export const SpotListItem: React.FC<SpotListItemProps> = ({
       {/* Spot Metadata */}
       <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
         <div>
-          <div className="text-[10px] font-mono-spec text-terracotta uppercase tracking-wider font-bold truncate">
-            {spot.seasonalTrend?.trendTitle}
-          </div>
+          {spot.seasonalTrend?.trendTitle && spot.seasonalTrend.trendTitle !== spotDisplayTitle(spot) ? <div className="text-[10px] font-mono-spec text-terracotta uppercase tracking-wider font-bold truncate">
+            {spot.seasonalTrend.trendTitle}
+          </div> : null}
 
           <h3 className="font-editorial text-sm font-bold text-neutral-900 dark:text-white mt-0.5 group-hover:text-terracotta transition-colors line-clamp-2 leading-snug">
-            {spot.name}
+            {spotDisplayTitle(spot)}
           </h3>
 
           <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-0.5">

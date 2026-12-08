@@ -48,7 +48,7 @@ import { MapBrowseControls } from './map/MapBrowseControls';
 import { ShootTimeNote } from './map/ShootTimeNote';
 import { WeatherStatus } from './map/WeatherStatus';
 import { SpotReportButton } from './modals/SpotReportButton';
-import { spotPublicPath, spotSharePayload } from '../utils/spotCopy';
+import { spotDisplayTitle, spotPublicPath, spotSharePayload } from '../utils/spotCopy';
 import { SpotImage } from './media/SpotImage';
 import { SPOT_IMAGE_WIDTH } from '../utils/spotMedia';
 
@@ -687,11 +687,11 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
             <div className="px-5 pt-4 pb-4 border-b border-[#D8CFBD] shrink-0">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0 pr-2">
-                  <span className="text-xs font-semibold text-terracotta block truncate">
-                    {selectedSpot.seasonalTrend?.trendTitle}
-                  </span>
+                  {selectedSpot.seasonalTrend?.trendTitle && selectedSpot.seasonalTrend.trendTitle !== spotDisplayTitle(selectedSpot) ? <span className="text-xs font-semibold text-terracotta block truncate">
+                    {selectedSpot.seasonalTrend.trendTitle}
+                  </span> : null}
                   <h2 className="font-editorial text-2xl font-bold leading-tight text-[#2C2621] line-clamp-2 mt-1">
-                    {selectedSpot.name}
+                    {spotDisplayTitle(selectedSpot)}
                   </h2>
                   <p className="mt-1 truncate text-[11px] text-[#8C8377]">{window.location.host}{spotPublicPath(selectedSpot)}</p>
                   {selectedSpot.seasonalTrend.placeCategories?.length ? <div className="mt-2 flex flex-wrap gap-1">{selectedSpot.seasonalTrend.placeCategories.map(id => <span key={id} className="rounded-full bg-[#ECE4D0] px-2 py-1 text-[10px] font-semibold text-[#554D43]">{getPlaceCategoryLabel(id, placeCategories)}</span>)}</div> : null}
@@ -902,11 +902,11 @@ export const GoogleMapsLayout: React.FC<GoogleMapsLayoutProps> = ({
 
               <div className="w-full px-4 py-1 flex items-center justify-between">
                 <div className="min-w-0 pr-2">
-                  <span className="text-[10px] font-mono-spec font-bold text-terracotta uppercase block truncate">
-                    {selectedSpot.seasonalTrend?.trendTitle}
-                  </span>
+                  {selectedSpot.seasonalTrend?.trendTitle && selectedSpot.seasonalTrend.trendTitle !== spotDisplayTitle(selectedSpot) ? <span className="text-[10px] font-mono-spec font-bold text-terracotta uppercase block truncate">
+                    {selectedSpot.seasonalTrend.trendTitle}
+                  </span> : null}
                   <h3 className="font-editorial text-lg font-bold text-[#2C2621] truncate">
-                    {selectedSpot.name}
+                    {spotDisplayTitle(selectedSpot)}
                   </h3>
                   <p className="truncate text-[11px] text-[#8C8377]">{window.location.host}{spotPublicPath(selectedSpot)}</p>
                 </div>

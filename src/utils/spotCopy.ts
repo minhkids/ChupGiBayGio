@@ -1,3 +1,10 @@
+/** The place name is the card title. An older trend label is only a fallback when the name is blank. */
+export function spotDisplayTitle(spot: { name?: string | null; seasonalTrend?: { trendTitle?: string | null } | null }): string {
+  const name = spot.name?.trim();
+  if (name) return name;
+  return spot.seasonalTrend?.trendTitle?.trim() || '';
+}
+
 export function spotKeyFromPath(pathname: string): string | null {
   const match = pathname.match(/^\/spot\/([^/]+)\/?$/);
   if (!match) return null;

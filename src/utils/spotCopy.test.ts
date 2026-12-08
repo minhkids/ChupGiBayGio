@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { hasDetailText, shootTimeDisplay, spotKeyFromPath, spotMetaDescription, spotPublicPath, spotSharePayload } from './spotCopy';
+import { hasDetailText, shootTimeDisplay, spotDisplayTitle, spotKeyFromPath, spotMetaDescription, spotPublicPath, spotSharePayload } from './spotCopy';
 
 it('shares a clean summary and a per-spot link, without the research description', () => {
   const payload = spotSharePayload({
@@ -18,6 +18,8 @@ it('reads a spot path and softens an unverified shoot time', () => {
   expect(shootTimeDisplay('Chưa xác minh khung giờ chụp').tone).toBe('unknown');
   expect(shootTimeDisplay('Giờ chụp và mở cửa chưa xác nhận — liên hệ địa điểm').tone).toBe('unknown');
   expect(shootTimeDisplay('Sáng sớm hoặc chiều muộn')).toEqual({ tone: 'known', text: 'Sáng sớm hoặc chiều muộn' });
+  expect(spotDisplayTitle({ name: 'Miami - Tống Duy Tân', seasonalTrend: { trendTitle: '17:00–18:30' } })).toBe('Miami - Tống Duy Tân');
+  expect(spotDisplayTitle({ name: '  ', seasonalTrend: { trendTitle: 'DieuHouse' } })).toBe('DieuHouse');
   expect(hasDetailText('  ')).toBe(false);
   expect(hasDetailText('Mặt trời phía tây')).toBe(true);
 });

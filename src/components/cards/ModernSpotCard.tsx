@@ -6,6 +6,7 @@ import { getStatusBadgeInfo } from '../../utils/season';
 import { PinReferenceButton } from '../planner/PinReferenceButton';
 import { SpotImage } from '../media/SpotImage';
 import { SPOT_IMAGE_WIDTH } from '../../utils/spotMedia';
+import { spotDisplayTitle } from '../../utils/spotCopy';
 
 interface ModernSpotCardProps {
   spot: Spot;
@@ -99,11 +100,11 @@ export const ModernSpotCard: React.FC<ModernSpotCardProps> = ({
         </div>
 
         <h3 className="text-base font-bold text-[#2C2621] group-hover:text-[#C76B3C] transition-colors tracking-tight leading-snug line-clamp-1">
-          {spot.name}
+          {spotDisplayTitle(spot)}
         </h3>
 
         <p className="text-xs text-[#6E655B] line-clamp-2 leading-relaxed">
-          {spot.seasonalTrend.trendTitle} — {spot.description}
+          {spot.seasonalTrend.trendTitle && spot.seasonalTrend.trendTitle !== spotDisplayTitle(spot) ? `${spot.seasonalTrend.trendTitle} — ` : ''}{spot.description}
         </p>
 
         {/* Lens info chip */}

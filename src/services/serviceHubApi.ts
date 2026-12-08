@@ -70,6 +70,8 @@ export interface ServiceListing {
   bestTimeOfDay?: string;
   bestTimeDescription?: string;
   goldenHour?: string;
+  costType?: 'FREE' | 'TICKET' | 'COMMERCIAL_FEE';
+  ticketPriceRange?: string;
   entryFee?: string;
   parkingFee?: string;
   sourceUrl?: string;
@@ -138,7 +140,12 @@ function mapFilmBusiness(row: Record<string, unknown>, category: 'filmLab' | 'fi
 }
 
 function adminPayload(listing: ServiceListing) {
-  if (listing.category === 'spot') return { name: listing.name, slug: listing.slug, regionId: listing.regionId, address: listing.address, district: listing.district, lat: listing.lat, lng: listing.lng, bestTimeOfDay: listing.bestTimeOfDay, bestTimeDescription: listing.bestTimeDescription, recommendedLenses: listing.recommendedLenses, conceptTags: listing.conceptTags, placeCategories: listing.placeCategories, bloomPercentage: listing.bloomPercentage, goldenHour: listing.goldenHour, bestMonths: listing.bestMonths, entryFee: listing.entryFee, ticketPriceRange: listing.entryFee || '', costType: listing.entryFee && !/miễn phí|\bfree\b/i.test(listing.entryFee) ? 'TICKET' : 'FREE', parkingFee: listing.parkingFee, sourceUrl: listing.sourceUrl, coverImageUrl: listing.coverImageUrl, description: listing.description, spotStatus: listing.spotStatus, statusValidUntil: listing.statusValidUntil, upcoming: listing.upcoming, expectedMonths: listing.expectedMonths };
+  if (listing.category === 'spot') {
+    const costType = listing.costType === 'FREE' || listing.costType === 'TICKET' || listing.costType === 'COMMERCIAL_FEE'
+      ? listing.costType
+      : listing.entryFee && !/miễn phí|\bfree\b/i.test(listing.entryFee) ? 'TICKET' : 'FREE';
+    return { name: listing.name, slug: listing.slug, regionId: listing.regionId, address: listing.address, district: listing.district, lat: listing.lat, lng: listing.lng, bestTimeOfDay: listing.bestTimeOfDay, bestTimeDescription: listing.bestTimeDescription, recommendedLenses: listing.recommendedLenses, conceptTags: listing.conceptTags, placeCategories: listing.placeCategories, ...(typeof listing.bloomPercentage === 'number' ? { bloomPercentage: listing.bloomPercentage } : {}), goldenHour: listing.goldenHour, bestMonths: listing.bestMonths, entryFee: listing.entryFee, ticketPriceRange: listing.ticketPriceRange || listing.entryFee || '', costType, parkingFee: listing.parkingFee, sourceUrl: listing.sourceUrl, coverImageUrl: listing.coverImageUrl, description: listing.description, spotStatus: listing.spotStatus, statusValidUntil: listing.statusValidUntil, upcoming: listing.upcoming, expectedMonths: listing.expectedMonths };
+  }
   if (listing.category === 'rental') return { name: listing.name, address: listing.address, hotline: listing.phone, fanpageUrl: listing.link, dailyPrice: listing.price, contactName: listing.contactName, description: listing.description, ward: listing.ward, district: listing.district, instagramUrl: listing.instagramUrl || listing.secondaryLink, threadsUrl: listing.threadsUrl, facebookUrl: listing.facebookUrl, styles: listing.tags, imageUrl: listing.imageUrl, samplePhotos: listing.portfolioPhotos };
   if (listing.category === 'outfit') return { spotId: listing.spotId, name: listing.name, description: listing.description, material: listing.material, estimatedPrice: listing.price, imageUrl: listing.imageUrl, hotspots: listing.hotspots, shopeeUrl: listing.link, tiktokUrl: listing.secondaryLink };
   if (listing.category === 'photographer') return { name: listing.name, avatarUrl: listing.imageUrl, bio: listing.description, phone: listing.phone, instagram: listing.link, gearBody: listing.gearBody, gearLens: listing.gearLens, styles: listing.tags, portfolioPhotos: listing.portfolioPhotos, packages: listing.packages };
@@ -192,6 +199,7 @@ export const serviceHubApi = {
           lat: Number(row.lat),
           lng: Number(row.lng),
           bestTimeOfDay: String(row.best_time_of_day || ''),
+          costType: row.cost_type === 'COMMERCIAL_FEE' || row.cost_type === 'TICKET' || row.cost_type === 'FREE' ? row.cost_type : 'FREE',
           goldenHour: String(row.golden_hour || ''),
           bestTimeDescription: String(row.best_time_description || row.golden_hour || ''),
           recommendedLenses: parseList(row.recommended_lenses),

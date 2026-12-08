@@ -104,6 +104,18 @@ describe('serviceHubApi.request', () => {
     });
   });
 
+  it('keeps a commercial fee and does not invent a zero bloom percentage', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'spot-1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await serviceHubApi.update({
+      id: 'spot-1', category: 'spot', name: 'Miami', slug: 'miami', address: 'Hà Nội',
+      entryFee: '200.000đ', costType: 'COMMERCIAL_FEE',
+    });
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(payload.costType).toBe('COMMERCIAL_FEE');
+    expect(payload).not.toHaveProperty('bloomPercentage');
+  });
+
   it('routes legacy service listings back to the legacy update and delete endpoints', async () => {
     const legacy = { id: 'legacy-audit', category: 'rental', name: 'Legacy rental', address: 'Hà Nội', data: '{}' };
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(Response.json(url === '/api/admin/services' ? [legacy] : []))));
