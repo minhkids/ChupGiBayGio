@@ -15,7 +15,7 @@ import { useWeather } from './hooks/useWeather';
 import { useMapLocationPicker } from './hooks/useMapLocationPicker';
 import { useCatalogRevision } from './hooks/useCatalogRevision';
 import { getCurrentMonthInVietnam } from './utils/season';
-import { DEFAULT_PLACE_CATEGORIES, ensureChristmasPlaceCategory } from './utils/placeCategories';
+import { DEFAULT_PLACE_CATEGORIES } from './utils/placeCategories';
 import { browseSpots, districtChoices } from './utils/spotBrowse';
 import { spotKeyFromPath, spotPublicPath } from './utils/spotCopy';
 import { readSavedSpotIds } from './utils/savedSpots';
@@ -96,7 +96,7 @@ export function App() {
     let mounted = true;
     serviceHubApi.listPlaceCategories().then((categories) => {
       if (!mounted) return;
-      const next = ensureChristmasPlaceCategory(categories);
+      const next = categories.filter(category => category.id !== 'CHRISTMAS');
       setPlaceCategories(next);
       setFilters(current => current.placeCategory !== 'ALL' && !next.some(category => category.id === current.placeCategory)
         ? { ...current, placeCategory: 'ALL' }

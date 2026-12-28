@@ -39,6 +39,10 @@ function mapSpotFromAPI(row: any): Spot {
     // Forecast/legacy rows may provide only part of the nested JSON object.
     ...parseJsonField<Partial<Spot['seasonalTrend']>>(row.seasonal_trend, {}),
   };
+  seasonalTrend.conceptTags = (Array.isArray(seasonalTrend.conceptTags) ? seasonalTrend.conceptTags : [])
+    .filter((tag): tag is Spot['seasonalTrend']['conceptTags'][number] => String(tag) !== 'CHRISTMAS');
+  seasonalTrend.placeCategories = (Array.isArray(seasonalTrend.placeCategories) ? seasonalTrend.placeCategories : [])
+    .filter(category => String(category) !== 'CHRISTMAS');
   seasonalTrend.bestMonths ??= parseJsonField<number[]>(row.best_months, []);
   const entryFee = String(row.entry_fee || '');
   const ticketPriceRange = String(row.ticket_price_range || entryFee);

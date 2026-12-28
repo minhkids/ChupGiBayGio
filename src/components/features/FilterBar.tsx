@@ -36,7 +36,7 @@ const MONTH_LABELS: Record<number, string> = {
   9: 'T.09 — Hoa Sữa & Cà Phê',
   10: 'T.10 — Xe Hoa Phố Cổ',
   11: 'T.11 — Cúc Họa Mi & Cỏ Hồng',
-  12: 'T.12 — Dã Quỳ & Giáng Sinh'
+  12: 'T.12 — Dã Quỳ & Mùa Đông'
 }
 
 /* ── Shared control language ────────────────────────────────────────────────
@@ -349,7 +349,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 Concept &amp; phong cách chụp
               </div>
               <div className="flex flex-wrap gap-2">
-                {(['ALL', 'AO_DAI', 'VINTAGE', 'HOA_CO', 'MAT_TROI', 'STREET', 'NANG_THO', 'FILM', 'CHRISTMAS'] as (ConceptTag | 'ALL')[]).map(c => (
+                {(['ALL', 'AO_DAI', 'VINTAGE', 'HOA_CO', 'MAT_TROI', 'STREET', 'NANG_THO', 'FILM'] as (ConceptTag | 'ALL')[]).map(c => (
                   <button
                     key={c}
                     type="button"

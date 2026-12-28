@@ -96,7 +96,7 @@ cms.post('/api/admin/upload', async (c) => {
 const text = (value: unknown, max = 5000): string => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const named = (body: Record<string, unknown> | null): body is Record<string, unknown> => Boolean(body && text(body.name, 160));
 const trendSection = (value: unknown): value is 'hotTrend' | 'upcomingSpot' => value === 'hotTrend' || value === 'upcomingSpot';
-const conceptTagValues = new Set(['HOA_CO', 'VINTAGE', 'NANG_THO', 'AO_DAI', 'FILM', 'STREET', 'CYBERPUNK', 'MINIMAL', 'KIEN_TRUC', 'MAT_TROI', 'CHRISTMAS', 'SUNSET']);
+const conceptTagValues = new Set(['HOA_CO', 'VINTAGE', 'NANG_THO', 'AO_DAI', 'FILM', 'STREET', 'CYBERPUNK', 'MINIMAL', 'KIEN_TRUC', 'MAT_TROI', 'SUNSET']);
 function array(value: unknown): unknown[] {
   if (Array.isArray(value)) return value;
   if (typeof value !== 'string') return [];

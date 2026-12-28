@@ -168,6 +168,18 @@ jobs:
             --file migrations/0022_clothing_rental_partner.sql
           echo "Applied migrations/0022_clothing_rental_partner.sql to production D1 chupgibaygio-db."
 
+      - name: Apply remove Christmas spots and labels D1 migration
+        # Idempotent: removes CHRISTMAS place category and soft-hides CHRISTMAS-tagged spots while stripping CHRISTMAS tags.
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.149.0 d1 execute chupgibaygio-db \
+            --remote \
+            --env production \
+            --config wrangler-worker.toml \
+            --yes \
+            --file migrations/0023_remove_christmas_spots_and_labels.sql
+          echo "Applied migrations/0023_remove_christmas_spots_and_labels.sql to production D1 chupgibaygio-db."
+
       - name: Deploy API Worker
         # Keep the deploy CLI isolated from this repo's Wrangler 3/types 4 dependencies.
         run: npx --yes wrangler@4.149.0 deploy --env production --config wrangler-worker.toml --keep-vars

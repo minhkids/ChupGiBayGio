@@ -20,8 +20,7 @@ export type ConceptTag =
   | 'CYBERPUNK' 
   | 'MINIMAL' 
   | 'KIEN_TRUC'
-  | 'MAT_TROI'
-  | 'CHRISTMAS';
+  | 'MAT_TROI';
 
 export interface SeasonalTrend {
   id: string;

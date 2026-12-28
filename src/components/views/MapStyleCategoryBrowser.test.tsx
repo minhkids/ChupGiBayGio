@@ -43,29 +43,6 @@ describe('MapStyleCategoryBrowser', () => {
     expect(onSelectCategory).toHaveBeenCalledWith('AO_DAI');
   });
 
-  it('shows the Christmas tree before the Giáng Sinh label and selects CHRISTMAS', () => {
-    const onSelectCategory = vi.fn();
-    const categories = [{ id: 'CHRISTMAS', label: 'Giáng Sinh', sortOrder: 9 }, { id: 'AO_DAI', label: 'Áo dài', sortOrder: 8 }, { id: 'CAFE', label: 'Quán cà phê', sortOrder: 1 }];
-    const { rerender } = render(<MapStyleCategoryBrowser categories={categories} selectedCategory="ALL" onSelectCategory={onSelectCategory} />);
-
-    const chip = screen.getByRole('button', { name: 'Giáng Sinh' });
-    const icon = chip.querySelector('img[data-icon="christmas-tree"]');
-    const label = within(chip).getByText('Giáng Sinh');
-    expect(icon?.getAttribute('src')).toBe('/icons/christmas-tree-category.png');
-    expect(icon?.className).toContain('object-contain');
-    expect(icon?.className).toContain('bg-transparent');
-    expect(Boolean(icon && (icon.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-    expect(chip.className).toContain('bg-[#FAF8F4]');
-    expect(chip.className).not.toContain('bg-[#12303D]');
-    expect(screen.getByRole('button', { name: 'Quán cà phê' }).querySelector('img[data-icon="christmas-tree"]')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Áo dài' }).querySelector('img[data-icon="ao-dai"]')).toBeTruthy();
-    fireEvent.click(chip);
-    expect(onSelectCategory).toHaveBeenCalledWith('CHRISTMAS');
-
-    rerender(<MapStyleCategoryBrowser categories={categories} selectedCategory="CHRISTMAS" onSelectCategory={onSelectCategory} />);
-    expect(screen.getByRole('button', { name: 'Giáng Sinh' }).className).toContain('bg-[#2C2621]');
-  });
-
   it('shows three accessories instead of a shot board while preserving the filter and guide', () => {
     const onSelectCategory = vi.fn();
     render(<MapStyleCategoryBrowser
@@ -181,15 +158,10 @@ describe('MapStyleCategoryBrowser', () => {
     expect(screen.queryByRole('button', { name: /Xem bộ ảnh & cách phối/ })).toBeNull();
     expect(screen.queryByText('Bộ ảnh · 01')).toBeNull();
     expect(screen.queryByText('Ảnh chờ bổ sung')).toBeNull();
-    expect(screen.getByText('Cây thông Noel mini (workshop 98k)')).toBeTruthy();
+    expect(screen.queryByText(/Cây thông Noel mini/)).toBeNull();
     expect(screen.getByText('Túi đeo chéo gọn')).toBeTruthy();
     expect(screen.getByText('Mũ bucket nhung (vàng mù tạt)')).toBeTruthy();
-    const threads = screen.getByRole('link', { name: 'Xem trên Threads' });
-    expect(threads.getAttribute('href')).toBe('https://www.threads.com/@quangkwang');
-    expect(threads.getAttribute('target')).toBe('_blank');
-    expect(threads.getAttribute('rel')).toBe('noopener');
     expect(screen.getAllByRole('link', { name: /Xem trên Shopee/ })).toHaveLength(4);
-    expect(screen.getByRole('img', { name: 'Ảnh sản phẩm: Cây thông Noel mini (workshop 98k)' }).getAttribute('src')).toBe('/accessories/doai-workshop-cay-thong.webp');
     expect(screen.getByRole('img', { name: 'Ảnh sản phẩm: Túi đeo chéo gọn' }).getAttribute('src')).toBe('/accessories/tui-deo-cheo-gon.webp');
     fireEvent.click(screen.getByRole('button', { name: 'Đổi gợi ý phụ kiện' }));
     expect(screen.getByText('Kẹp tóc nhỏ')).toBeTruthy();
@@ -201,31 +173,15 @@ describe('MapStyleCategoryBrowser', () => {
     const section = screen.getByRole('region', { name: 'Gợi ý phụ kiện' });
     expect(within(section).getByText('Phụ kiện / Tất cả style')).toBeTruthy();
     const heading = within(section).getByRole('heading', { name: 'Phụ kiện bạn có thể thích' });
-    const workshopCard = within(section).getByRole('button', { name: /Cây thông Noel mini/ });
     const shopeeCard = within(section).getByRole('button', { name: /Túi đeo chéo gọn/ });
-    expect(Boolean(heading.compareDocumentPosition(workshopCard) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    expect(Boolean(workshopCard.compareDocumentPosition(shopeeCard) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(heading.compareDocumentPosition(shopeeCard) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(within(section).queryByRole('button', { name: /Xem bộ ảnh & cách phối/ })).toBeNull();
     expect(within(section).queryByText('Bộ ảnh · 01')).toBeNull();
     expect(within(section).queryByText('Bộ ảnh · 02')).toBeNull();
     expect(within(section).queryByText('Ảnh chờ bổ sung')).toBeNull();
     expect(within(section).queryByText('Một buổi chụp ảnh — phối phụ kiện từ những món sẵn có')).toBeNull();
-    expect(within(section).getAllByRole('button')).toHaveLength(5);
+    expect(within(section).getAllByRole('button')).toHaveLength(4);
     expect(within(section).getAllByRole('link', { name: /Xem trên Shopee/ })).toHaveLength(4);
-    const threads = within(section).getByRole('link', { name: 'Xem trên Threads' });
-    expect(threads.getAttribute('href')).toBe('https://www.threads.com/@quangkwang');
-    expect(threads.getAttribute('target')).toBe('_blank');
-    expect(threads.getAttribute('rel')).toBe('noopener');
-
-    fireEvent.click(workshopCard);
-    const workshopDialog = screen.getByRole('dialog');
-    expect(within(workshopDialog).getByRole('heading', { name: 'Cây thông Noel mini (workshop 98k)' })).toBeTruthy();
-    expect(within(workshopDialog).queryByText(/Shopee/)).toBeNull();
-    const workshopLink = within(workshopDialog).getByRole('link', { name: 'Xem trên Threads' });
-    expect(workshopLink.getAttribute('href')).toBe('https://www.threads.com/@quangkwang');
-    expect(workshopLink.getAttribute('target')).toBe('_blank');
-    expect(workshopLink.getAttribute('rel')).toBe('noopener');
-    fireEvent.click(within(workshopDialog).getByRole('button', { name: 'Đóng bài viết' }));
 
     fireEvent.click(shopeeCard);
     const dialog = screen.getByRole('dialog');

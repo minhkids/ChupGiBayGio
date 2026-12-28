@@ -23,7 +23,7 @@ const MONTH_DATA = [
   { id: 9, name: 'Tháng 9', theme: 'Đầu thu lá vàng', isPeak: false },
   { id: 10, name: 'Tháng 10', theme: 'Mùa thu & Xe hoa', isPeak: true },
   { id: 11, name: 'Tháng 11', theme: 'Mùa Cúc họa mi & Cỏ hồng', isCurrent: true, isPeak: true },
-  { id: 12, name: 'Tháng 12', theme: 'Giáng sinh phố cổ', isPeak: false },
+  { id: 12, name: 'Tháng 12', theme: 'Mùa đông phố cổ', isPeak: false },
 ];
 
 export const ModernMonthDock: React.FC<ModernMonthDockProps> = ({

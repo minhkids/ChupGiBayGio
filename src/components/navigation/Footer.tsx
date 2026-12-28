@@ -45,7 +45,6 @@ export const Footer: React.FC = () => {
             <ul className="space-y-1.5 text-slateInk-muted">
               <li><span className="text-terracotta font-semibold">T.11:</span> Cúc họa mi Bãi Đá Sông Hồng</li>
               <li><span className="text-amberFilm font-semibold">T.11:</span> Đồi cỏ hồng & Dã quỳ Đà Lạt</li>
-              <li><span className="text-terracotta font-semibold">T.12:</span> Giáng Sinh phố Hàng Mã Hà Nội</li>
               <li><span className="text-slateInk font-semibold">T.12:</span> Mai anh đào Đồi Chè Ô Long Sa Pa</li>
               <li><span className="text-slateInk font-semibold">T.05:</span> Sen bách diệp Hồ Tây Hà Nội</li>
             </ul>

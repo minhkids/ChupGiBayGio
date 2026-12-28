@@ -75,12 +75,10 @@ describe('AddSpotModal', () => {
     expect(checkbox.closest('label')?.querySelector('img[data-icon="ao-dai"]')?.getAttribute('src')).toBe('/icons/ao-dai-category.webp');
   });
 
-  it('shows the Christmas tree on the Giáng Sinh category without changing its form label', () => {
+  it('omits the removed Giáng Sinh category and concept tag', () => {
     renderModal();
-    const checkbox = screen.getByLabelText('Nhóm địa điểm: Giáng Sinh');
-    const icon = checkbox.closest('label')?.querySelector('img[data-icon="christmas-tree"]');
-    expect(icon?.getAttribute('src')).toBe('/icons/christmas-tree-category.png');
-    expect(checkbox.closest('label')?.textContent).toContain('Giáng Sinh');
+    expect(screen.queryByLabelText('Nhóm địa điểm: Giáng Sinh')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Giáng Sinh/i })).toBeNull();
   });
 
   it('waits for persistent creation and keeps form data on server failure', async () => {

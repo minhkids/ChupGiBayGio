@@ -37,3 +37,15 @@ it('keeps a commercial shooting fee distinct from a ticket price', async () => {
   const [spot] = await db.spots.getAll();
   expect(spot.costType).toBe('COMMERCIAL_FEE');
 });
+
+it('strips removed CHRISTMAS labels from legacy spot payloads', async () => {
+  const row = {
+    id: 'legacy-cafe',
+    name: 'Legacy Cafe',
+    seasonal_trend: JSON.stringify({ status: 'ACTIVE', conceptTags: ['CHRISTMAS', 'VINTAGE'], placeCategories: ['CAFE', 'CHRISTMAS'] }),
+  };
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([row])));
+  const [spot] = await db.spots.getAll();
+  expect(spot.seasonalTrend.conceptTags).toEqual(['VINTAGE']);
+  expect(spot.seasonalTrend.placeCategories).toEqual(['CAFE']);
+});

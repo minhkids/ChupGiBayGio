@@ -23,7 +23,7 @@ const MONTH_DATA = [
   { id: 9, name: 'T.09', label: 'Tháng 9 — Thu Hà Nội' },
   { id: 10, name: 'T.10', label: 'Tháng 10 — Xe Hoa Phố Cổ', isPeak: true },
   { id: 11, name: 'T.11', label: 'Tháng 11 — Cúc Họa Mi & Cỏ Hồng', isCurrent: true, isPeak: true },
-  { id: 12, name: 'T.12', label: 'Tháng 12 — Dã Quỳ & Giáng Sinh', isPeak: true },
+  { id: 12, name: 'T.12', label: 'Tháng 12 — Dã Quỳ & Mùa Đông', isPeak: true },
 ];
 
 export const MonthTimeline: React.FC<MonthTimelineProps> = ({

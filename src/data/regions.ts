@@ -17,7 +17,7 @@ export const REGIONS: Region[] = [
     lat: 21.0378,
     lng: 105.8396,
     zoom: 13.5,
-    currentSeasonalHighlight: 'Thu Đông Hà Nội: Cúc họa mi & Không khí Giáng sinh phố cổ',
+    currentSeasonalHighlight: 'Thu Đông Hà Nội: Cúc họa mi & Phố cổ mùa đông',
   },
   {
     id: 'hcm',

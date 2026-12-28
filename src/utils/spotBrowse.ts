@@ -5,11 +5,6 @@ import { matchesPlaceCategory } from './placeCategories';
 import { matchesSeasonalStatusFilter } from './season';
 import { matchesSpotMonth } from './upcomingSpots';
 
-export function isChristmasSpot(spot: Pick<Spot, 'seasonalTrend'>): boolean {
-  const trend = spot.seasonalTrend;
-  return trend.conceptTags?.includes('CHRISTMAS') === true || trend.placeCategories?.includes('CHRISTMAS') === true;
-}
-
 /** "Hoàn Kiếm, Hà Nội" and "Hoàn Kiếm" are the same quận. Blank stays blank. */
 export function normalizeDistrict(value: string | null | undefined): string {
   return (value || '').replace(/,?\s*hà nội\s*$/i, '').replace(/\s+/g, ' ').trim();
@@ -28,7 +23,6 @@ export function districtChoices(spots: Pick<Spot, 'district'>[]): string[] {
 /**
  * Month no longer hides a spot. A chosen month marks other spots as out of season
  * so they stay on the map, dimmed. Search ignores the month entirely.
- * Giáng Sinh keeps Christmas-tagged spots in season no matter which month is selected.
  */
 export function browseSpots(spots: Spot[], filters: FilterState, currentMonth: number): Spot[] {
   const query = filters.searchQuery.trim().toLowerCase();
@@ -39,8 +33,7 @@ export function browseSpots(spots: Spot[], filters: FilterState, currentMonth: n
       const distanceKm = filters.userCoords
         ? calculateDistanceKm(filters.userCoords.lat, filters.userCoords.lng, spot.lat, spot.lng)
         : undefined;
-      const christmasPass = filters.placeCategory === 'CHRISTMAS' && isChristmasSpot(spot);
-      const outOfSeason = Boolean(monthApplies && !christmasPass && !matchesSpotMonth(spot.seasonalTrend, filters.month));
+      const outOfSeason = Boolean(monthApplies && !matchesSpotMonth(spot.seasonalTrend, filters.month));
       return { ...spot, distanceKm, outOfSeason };
     })
     .filter(spot => {
